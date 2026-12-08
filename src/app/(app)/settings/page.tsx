@@ -324,6 +324,7 @@ function SettingsContent() {
               >
                 <option value="gemini-4-hydrogen">gemini-4-hydrogen (Khuyên dùng)</option>
                 <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh, nhẹ)</option>
+                <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Nhẹ, dự phòng quota free)</option>
                 <option value="gemini-4-carbon">gemini-4-carbon (Suy luận sâu)</option>
               </select>
             </div>

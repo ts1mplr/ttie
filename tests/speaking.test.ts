@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildModelFallbackChain,
   createGeminiClient,
   GEMINI_API_VERSION,
 } from "@/lib/ai/gemini-client";
@@ -165,5 +166,18 @@ describe("Speaking audio & grader helpers", () => {
     expect(calculateOverallBand(5, 7, 6, 5)).toBe(6.0); // 5.75 -> 6.0
     expect(calculateOverallBand(5, 6, 6, 5)).toBe(5.5); // 5.5 -> 5.5
     expect(calculateOverallBand(5, 5, 6, 5)).toBe(5.5); // 5.25 -> 5.5
+  });
+
+  it("builds model fallback chain with flash-lite alternatives for 429 fallback", () => {
+    expect(buildModelFallbackChain("gemini-4-hydrogen")).toEqual([
+      "gemini-4-hydrogen",
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemini-4-carbon",
+    ]);
+
+    const flashFirst = buildModelFallbackChain("gemini-3.5-flash-lite");
+    expect(flashFirst[0]).toBe("gemini-3.5-flash-lite");
+    expect(flashFirst).toContain("gemini-3.1-flash-lite");
   });
 });

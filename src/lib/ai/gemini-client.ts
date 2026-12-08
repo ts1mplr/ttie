@@ -116,6 +116,11 @@ export type GeminiInputContent =
       | { type: "image"; data: string; mime_type: string }
     >;
 
+export function buildModelFallbackChain(preferredModel?: string): string[] {
+  const preferred = preferredModel || "gemini-4-hydrogen";
+  return Array.from(new Set<string>([preferred, ...SUPPORTED_GEMINI_MODELS]));
+}
+
 export async function runGeminiInteraction(params: {
   apiKey: string;
   preferredModel?: string;
@@ -127,12 +132,11 @@ export async function runGeminiInteraction(params: {
 }): Promise<GeminiCallResult> {
   const ai = createGeminiClient(params.apiKey);
   const preferred = params.preferredModel || "gemini-4-hydrogen";
-  const candidates = Array.from(
-    new Set<string>([preferred, ...SUPPORTED_GEMINI_MODELS])
-  );
+  const candidates = buildModelFallbackChain(params.preferredModel);
 
   const startedAt = Date.now();
   let lastErr: unknown = null;
+  let sawRateLimit = false;
 
   for (const model of candidates) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -205,22 +209,8 @@ export async function runGeminiInteraction(params: {
           );
         }
         if (isRateLimitError(err)) {
-          if (params.userIdForLog && params.feature) {
-            await prisma.aiUsageLog.create({
-              data: {
-                userId: params.userIdForLog,
-                feature: params.feature,
-                modelUsed: model,
-                latencyMs: Date.now() - startedAt,
-                status: "error",
-                errorCode: "AI_RATE_LIMITED",
-              },
-            });
-          }
-          throw new GeminiKeyError(
-            "AI_RATE_LIMITED",
-            "API key của bạn tạm thời chạm giới hạn lượt gọi (429). Vui lòng chờ 1 phút rồi thử lại."
-          );
+          sawRateLimit = true;
+          break;
         }
         if (isBadRequestError(err)) {
           if (params.userIdForLog && params.feature) {
@@ -250,6 +240,26 @@ export async function runGeminiInteraction(params: {
         break;
       }
     }
+  }
+
+  if (sawRateLimit) {
+    if (params.userIdForLog && params.feature) {
+      await prisma.aiUsageLog.create({
+        data: {
+          userId: params.userIdForLog,
+          feature: params.feature,
+          modelUsed: preferred,
+          latencyMs: Date.now() - startedAt,
+          status: "error",
+          errorCode: "AI_RATE_LIMITED",
+        },
+      });
+    }
+
+    throw new GeminiKeyError(
+      "AI_RATE_LIMITED",
+      `Tất cả model dự phòng (${candidates.join(", ")}) đều đang chạm giới hạn lượt gọi (429). Vui lòng chờ ~1 phút rồi thử lại hoặc đợi reset hạn mức ngày.`
+    );
   }
 
   if (params.userIdForLog && params.feature) {

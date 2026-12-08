@@ -395,6 +395,9 @@ export default function OnboardingPage() {
               <option value="gemini-3.5-flash-lite">
                 gemini-3.5-flash-lite (Nhanh, tiết kiệm token)
               </option>
+              <option value="gemini-3.1-flash-lite">
+                gemini-3.1-flash-lite (Nhẹ, dự phòng quota free)
+              </option>
               <option value="gemini-4-carbon">
                 gemini-4-carbon (Suy luận sâu nhất)
               </option>

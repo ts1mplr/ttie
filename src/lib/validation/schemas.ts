@@ -65,6 +65,7 @@ export const profileSchema = z.object({
 export const SUPPORTED_GEMINI_MODELS = [
   "gemini-4-hydrogen",
   "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
   "gemini-4-carbon",
 ] as const;
 
