@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BookOpen,
   BookOpenCheck,
   FileText,
   Home,
@@ -10,6 +11,7 @@ import {
   Mic,
   PenTool,
   Settings,
+  SlidersHorizontal,
 } from "lucide-react";
 
 interface AppShellProps {
@@ -21,16 +23,23 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS = [
+const MOBILE_NAV_ITEMS = [
   { href: "/dashboard", label: "Trang chủ", icon: Home },
   { href: "/writing", label: "Writing", icon: PenTool },
   { href: "/speaking", label: "Speaking", icon: Mic },
   { href: "/documents", label: "Tài liệu", icon: FileText },
-  { href: "/settings", label: "Cài đặt", icon: Settings },
+  { href: "/notebook", label: "Sổ từ", icon: BookOpen },
 ];
 
 export function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
+  const desktopNavItems = [
+    ...MOBILE_NAV_ITEMS,
+    ...(user.role === "admin"
+      ? [{ href: "/calibration", label: "Hiệu chỉnh AI", icon: SlidersHorizontal }]
+      : []),
+    { href: "/settings", label: "Cài đặt", icon: Settings },
+  ];
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -52,7 +61,7 @@ export function AppShell({ user, children }: AppShellProps) {
         </div>
 
         <nav className="flex-1 p-3 space-y-1">
-          {NAV_ITEMS.map((item) => {
+          {desktopNavItems.map((item) => {
             const Icon = item.icon;
             const active =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -101,14 +110,23 @@ export function AppShell({ user, children }: AppShellProps) {
           </div>
           <span className="font-bold text-slate-900 text-sm">TTIE IELTS</span>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="text-xs text-slate-600 hover:text-red-600 flex items-center gap-1"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          Đăng xuất
-        </button>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/settings"
+            title="Cài đặt"
+            className="text-slate-600 hover:text-blue-600"
+          >
+            <Settings className="h-4 w-4" />
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-xs text-slate-600 hover:text-red-600 flex items-center gap-1"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Đăng xuất
+          </button>
+        </div>
       </header>
 
       {/* Main Content */}
@@ -118,7 +136,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
       {/* Mobile Bottom Nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 grid grid-cols-5">
-        {NAV_ITEMS.map((item) => {
+        {MOBILE_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active =
             pathname === item.href || pathname.startsWith(`${item.href}/`);

@@ -96,6 +96,8 @@ export type GeminiInputContent =
   | Array<
       | { type: "text"; text: string }
       | { type: "audio"; data: string; mime_type: string }
+      | { type: "document"; data: string; mime_type: string }
+      | { type: "image"; data: string; mime_type: string }
     >;
 
 export async function runGeminiInteraction(params: {

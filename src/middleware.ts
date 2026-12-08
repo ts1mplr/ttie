@@ -8,6 +8,8 @@ const PROTECTED_PREFIXES = [
   "/writing",
   "/speaking",
   "/documents",
+  "/notebook",
+  "/calibration",
 ];
 
 export function middleware(request: NextRequest) {
@@ -38,5 +40,7 @@ export const config = {
     "/writing/:path*",
     "/speaking/:path*",
     "/documents/:path*",
+    "/notebook/:path*",
+    "/calibration/:path*",
   ],
 };
