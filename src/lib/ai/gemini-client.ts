@@ -91,10 +91,17 @@ export async function getUserGeminiConfig(userId: string): Promise<{
   };
 }
 
+export type GeminiInputContent =
+  | string
+  | Array<
+      | { type: "text"; text: string }
+      | { type: "audio"; data: string; mime_type: string }
+    >;
+
 export async function runGeminiInteraction(params: {
   apiKey: string;
   preferredModel?: string;
-  input: string;
+  input: GeminiInputContent;
   systemInstruction?: string;
   jsonSchema?: Record<string, unknown>;
   userIdForLog?: string;

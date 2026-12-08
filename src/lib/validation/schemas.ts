@@ -121,3 +121,16 @@ export const createVocabSchema = z.object({
   source_type: z.enum(["writing", "speaking", "document", "manual"]).default("writing"),
   source_id: z.string().uuid().optional().nullable(),
 });
+
+export const createSpeakingPromptSchema = z.object({
+  part: z.enum(["1", "2", "3"]),
+  topic: z.string().trim().min(2, "Vui lòng nhập chủ đề").max(100),
+  quarter: z.string().trim().max(30).optional().nullable(),
+  question_text: z.string().trim().min(5, "Câu hỏi quá ngắn").max(3000),
+  cue_card_points: z.array(z.string().trim().min(1)).max(8).optional().nullable(),
+  visibility: z.enum(["private", "shared"]).default("private"),
+});
+
+export const createSpeakingSessionSchema = z.object({
+  mode: z.enum(["practice", "exam"]),
+});

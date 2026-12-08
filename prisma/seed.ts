@@ -73,6 +73,78 @@ async function main() {
     });
   }
 
+  const existingSpeaking = await prisma.speakingPrompt.count();
+  if (existingSpeaking === 0) {
+    await prisma.speakingPrompt.createMany({
+      data: [
+        {
+          part: "1",
+          topic: "Hometown",
+          quarter: "2026-Q4",
+          questionText: "What do you like most about the place where you live now?",
+          visibility: "shared",
+          createdBy: admin.id,
+        },
+        {
+          part: "1",
+          topic: "Daily Routine & Work/Study",
+          quarter: "2026-Q4",
+          questionText:
+            "Do you prefer working or studying in the morning or at night? Why?",
+          visibility: "shared",
+          createdBy: admin.id,
+        },
+        {
+          part: "2",
+          topic: "Technology & Learning",
+          quarter: "2026-Q4",
+          questionText: "Describe a useful skill you learned from someone or online.",
+          cueCardPoints: [
+            "what the skill was",
+            "how you learned it",
+            "why it was useful to you",
+            "and explain how you felt after mastering it.",
+          ],
+          visibility: "shared",
+          createdBy: admin.id,
+        },
+        {
+          part: "2",
+          topic: "Memorable Experience",
+          quarter: "2026-Q4",
+          questionText:
+            "Describe a place you visited that made a strong impression on you.",
+          cueCardPoints: [
+            "where the place was",
+            "when you went there",
+            "what you did there",
+            "and explain why it left such a strong impression on you.",
+          ],
+          visibility: "shared",
+          createdBy: admin.id,
+        },
+        {
+          part: "3",
+          topic: "Technology & Learning",
+          quarter: "2026-Q4",
+          questionText:
+            "How has digital technology changed the way people learn practical skills today compared to the past?",
+          visibility: "shared",
+          createdBy: admin.id,
+        },
+        {
+          part: "3",
+          topic: "Tourism & Culture",
+          quarter: "2026-Q4",
+          questionText:
+            "Do you think mass tourism brings more benefits or drawbacks to local communities?",
+          visibility: "shared",
+          createdBy: admin.id,
+        },
+      ],
+    });
+  }
+
   console.log(`Seed completed. Admin: ${admin.email} | Invite: TTIE-WELCOME`);
 }
 
