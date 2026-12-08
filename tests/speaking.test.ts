@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  createGeminiClient,
+  GEMINI_API_VERSION,
+} from "@/lib/ai/gemini-client";
+import {
   buildSpeakingSystemInstruction,
   speakingGradeResultSchema,
 } from "@/lib/ai/speaking-grader";
@@ -99,5 +103,13 @@ describe("Speaking audio & grader helpers", () => {
     const parsed = speakingGradeResultSchema.parse(sample);
     expect(parsed.criteria_feedback.pronunciation.band).toBe(6);
     expect(parsed.question_transcripts[0].sequence_order).toBe(1);
+  });
+
+  it("configures Gemini client with v1beta for multimodal audio support", () => {
+    expect(GEMINI_API_VERSION).toBe("v1beta");
+    const client = createGeminiClient("test-key") as unknown as {
+      apiClient: { getApiVersion(): string };
+    };
+    expect(client.apiClient.getApiVersion()).toBe("v1beta");
   });
 });

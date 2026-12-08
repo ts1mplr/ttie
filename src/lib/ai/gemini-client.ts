@@ -3,12 +3,19 @@ import { prisma } from "@/lib/db";
 import { decryptApiKey } from "@/lib/crypto/api-key";
 import { SUPPORTED_GEMINI_MODELS } from "@/lib/validation/schemas";
 
+export const GEMINI_API_VERSION = "v1beta";
+
+export function createGeminiClient(apiKey: string): GoogleGenAI {
+  return new GoogleGenAI({ apiKey, apiVersion: GEMINI_API_VERSION });
+}
+
 export class GeminiKeyError extends Error {
   constructor(
     public code:
       | "MISSING_API_KEY"
       | "INVALID_API_KEY"
       | "AI_RATE_LIMITED"
+      | "AI_BAD_REQUEST"
       | "AI_UNAVAILABLE",
     messageVi: string
   ) {
@@ -61,6 +68,15 @@ function isRateLimitError(err: unknown): boolean {
   return msg.includes("429") || msg.includes("resource_exhausted");
 }
 
+function isBadRequestError(err: unknown): boolean {
+  const msg = String(err).toLowerCase();
+  return (
+    msg.includes("400") ||
+    msg.includes("badrequesterror") ||
+    msg.includes("invalid_argument")
+  );
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -109,7 +125,7 @@ export async function runGeminiInteraction(params: {
   userIdForLog?: string;
   feature?: string;
 }): Promise<GeminiCallResult> {
-  const ai = new GoogleGenAI({ apiKey: params.apiKey });
+  const ai = createGeminiClient(params.apiKey);
   const preferred = params.preferredModel || "gemini-4-hydrogen";
   const candidates = Array.from(
     new Set<string>([preferred, ...SUPPORTED_GEMINI_MODELS])
@@ -204,6 +220,24 @@ export async function runGeminiInteraction(params: {
           throw new GeminiKeyError(
             "AI_RATE_LIMITED",
             "API key của bạn tạm thời chạm giới hạn lượt gọi (429). Vui lòng chờ 1 phút rồi thử lại."
+          );
+        }
+        if (isBadRequestError(err)) {
+          if (params.userIdForLog && params.feature) {
+            await prisma.aiUsageLog.create({
+              data: {
+                userId: params.userIdForLog,
+                feature: params.feature,
+                modelUsed: model,
+                latencyMs: Date.now() - startedAt,
+                status: "error",
+                errorCode: "AI_BAD_REQUEST",
+              },
+            });
+          }
+          throw new GeminiKeyError(
+            "AI_BAD_REQUEST",
+            `Yêu cầu gửi tới Gemini không hợp lệ (400): ${String(err)}`
           );
         }
         if (isModelNotFound404(err)) {

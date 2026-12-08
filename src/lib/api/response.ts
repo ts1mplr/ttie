@@ -9,6 +9,7 @@ export type ApiErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "AI_RATE_LIMITED"
+  | "AI_BAD_REQUEST"
   | "AI_UNAVAILABLE"
   | "INTERNAL_ERROR";
 
