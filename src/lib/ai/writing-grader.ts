@@ -310,6 +310,7 @@ ${rubric}`;
 
 export async function gradeWritingEssay(params: {
   apiKey: string;
+  fallbackApiKeys?: string[];
   preferredModel: string;
   userId: string;
   taskType: "task1_academic" | "task2";
@@ -333,6 +334,7 @@ ${params.essayText.trim()}`;
 
   const aiRes = await runGeminiInteraction({
     apiKey: params.apiKey,
+    fallbackApiKeys: params.fallbackApiKeys,
     preferredModel: params.preferredModel,
     systemInstruction: buildWritingSystemInstruction(params.taskType, params.mode),
     input: userInput,
@@ -363,12 +365,14 @@ ${params.essayText.trim()}`;
 
 export async function generateWritingHint(params: {
   apiKey: string;
+  fallbackApiKeys?: string[];
   userId: string;
   taskType: "task1_academic" | "task2";
   promptText: string;
 }) {
   const aiRes = await runGeminiInteraction({
     apiKey: params.apiKey,
+    fallbackApiKeys: params.fallbackApiKeys,
     preferredModel: "gemini-3.5-flash-lite",
     systemInstruction:
       "Bạn là trợ giảng IELTS Academic Writing. Hãy gợi ý dàn ý ngắn gọn bằng tiếng Việt (4-5 gạch đầu dòng) và 5-6 từ/cụm từ tiếng Anh hữu ích kèm nghĩa tiếng Việt cho đề bài sau. Không viết bài mẫu hoàn chỉnh.",

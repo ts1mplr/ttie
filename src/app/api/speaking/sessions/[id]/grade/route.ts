@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { apiError } from "@/lib/api/response";
 import { getSession } from "@/lib/auth/session";
-import { GeminiKeyError, getUserGeminiConfig } from "@/lib/ai/gemini-client";
+import {
+  GeminiKeyError,
+  parseBackupApiKeysHeader,
+  resolveUserGeminiWithPool,
+} from "@/lib/ai/gemini-client";
 import { gradeSpeakingSession } from "@/lib/ai/speaking-grader";
 import { readAudioFile } from "@/lib/storage/audio-storage";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await getSession();
@@ -40,12 +44,17 @@ export async function POST(
     );
   }
 
+  const backupKeys = parseBackupApiKeysHeader(
+    request.headers.get("x-gemini-api-keys")
+  );
   let apiKey: string;
   let preferredModel: string;
+  let fallbackApiKeys: string[];
   try {
-    const cfg = await getUserGeminiConfig(session.sub);
+    const cfg = await resolveUserGeminiWithPool(session.sub, backupKeys);
     apiKey = cfg.apiKey;
     preferredModel = cfg.preferredModel;
+    fallbackApiKeys = cfg.fallbackApiKeys;
   } catch (err) {
     if (err instanceof GeminiKeyError) {
       return apiError(403, err.code, err.message);
@@ -98,6 +107,7 @@ export async function POST(
 
     const graded = await gradeSpeakingSession({
       apiKey,
+      fallbackApiKeys,
       preferredModel,
       userId: session.sub,
       mode: speakingSession.mode === "exam" ? "exam" : "practice",

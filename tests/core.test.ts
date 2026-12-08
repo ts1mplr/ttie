@@ -6,6 +6,8 @@ import {
 } from "@/lib/crypto/api-key";
 import { signSessionToken, verifySessionToken } from "@/lib/auth/jwt";
 import { calculateOverallBand } from "@/lib/scoring/band";
+import { parseApiKeyPool } from "@/lib/client/api-key-pool";
+import { parseBackupApiKeysHeader } from "@/lib/ai/gemini-client";
 
 beforeAll(() => {
   process.env.ENCRYPTION_MASTER_KEY =
@@ -71,5 +73,44 @@ describe("IELTS Band calculation", () => {
     expect(calculateOverallBand(7, 7, 6, 6)).toBe(6.5); // 6.5 -> 6.5
     expect(calculateOverallBand(7, 7, 7, 6)).toBe(7.0); // 6.75 -> 7.0
     expect(calculateOverallBand(8, 8, 7, 7)).toBe(7.5);
+  });
+});
+
+describe("Multi-API-Key pool parsing", () => {
+  it("parses multi-line pool, skips comments/blanks/short keys, deduplicates, and caps at 10", () => {
+    const lines = [
+      "# backup keys",
+      "",
+      "AQ.Ab8RNTestKeyNumber01",
+      "short",
+      "AIzaSyTestKeyNumber02",
+      "AQ.Ab8RNTestKeyNumber01",
+      "AIzaSyTestKeyNumber03",
+      "AIzaSyTestKeyNumber04",
+      "AIzaSyTestKeyNumber05",
+      "AIzaSyTestKeyNumber06",
+      "AIzaSyTestKeyNumber07",
+      "AIzaSyTestKeyNumber08",
+      "AIzaSyTestKeyNumber09",
+      "AIzaSyTestKeyNumber10",
+      "AIzaSyTestKeyNumber11",
+    ].join("\r\n");
+
+    const parsed = parseApiKeyPool(lines);
+    expect(parsed).toHaveLength(10);
+    expect(parsed[0]).toBe("AQ.Ab8RNTestKeyNumber01");
+    expect(parsed[1]).toBe("AIzaSyTestKeyNumber02");
+    expect(parsed[9]).toBe("AIzaSyTestKeyNumber10");
+  });
+
+  it("parses comma-separated x-gemini-api-keys header cleanly", () => {
+    expect(parseBackupApiKeysHeader(null)).toEqual([]);
+    const parsed = parseBackupApiKeysHeader(
+      " AQ.KeyOne1234567890 , too_short , AIzaSyKeyTwo123456789 , AQ.KeyOne1234567890 "
+    );
+    expect(parsed).toEqual([
+      "AQ.KeyOne1234567890",
+      "AIzaSyKeyTwo123456789",
+    ]);
   });
 });

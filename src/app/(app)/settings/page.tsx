@@ -7,10 +7,15 @@ import {
   CheckCircle2,
   Copy,
   KeyRound,
+  Layers,
   Loader2,
   Trash2,
   UserPlus,
 } from "lucide-react";
+import {
+  getStoredApiKeyPool,
+  saveStoredApiKeyPool,
+} from "@/lib/client/api-key-pool";
 
 interface KeyStatus {
   has_key: boolean;
@@ -42,6 +47,8 @@ function SettingsContent() {
   const [keyStatus, setKeyStatus] = useState<KeyStatus | null>(null);
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [preferredModel, setPreferredModel] = useState("gemini-4-hydrogen");
+  const [poolText, setPoolText] = useState("");
+  const [poolCount, setPoolCount] = useState(0);
   const [invites, setInvites] = useState<InviteItem[]>([]);
   const [maxUses, setMaxUses] = useState(5);
 
@@ -75,7 +82,33 @@ function SettingsContent() {
 
   useEffect(() => {
     loadAll();
+    const storedPool = getStoredApiKeyPool();
+    setPoolText(storedPool.join("\n"));
+    setPoolCount(storedPool.length);
   }, []);
+
+  function handleSaveKeyPool(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    setErr(null);
+    const saved = saveStoredApiKeyPool(poolText);
+    setPoolText(saved.join("\n"));
+    setPoolCount(saved.length);
+    setMsg(
+      saved.length > 0
+        ? `Đã lưu ${saved.length} API key dự phòng trên trình duyệt (tự động đổi key khi gặp lỗi 429).`
+        : "Đã xóa danh sách API key dự phòng."
+    );
+  }
+
+  function handleClearKeyPool() {
+    setMsg(null);
+    setErr(null);
+    saveStoredApiKeyPool("");
+    setPoolText("");
+    setPoolCount(0);
+    setMsg("Đã xóa toàn bộ danh sách API key dự phòng trên trình duyệt.");
+  }
 
   async function handleSaveKey(e: React.FormEvent) {
     e.preventDefault();
@@ -337,6 +370,54 @@ function SettingsContent() {
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               Kiểm tra & Lưu key
             </button>
+          </form>
+
+          <form
+            onSubmit={handleSaveKeyPool}
+            className="space-y-3 pt-5 border-t border-slate-100"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Layers className="h-4 w-4 text-emerald-600" />
+                <label className="text-sm font-semibold text-slate-900">
+                  Danh sách nhiều Gemini API Key (Dự phòng chống lỗi 429 · Lưu ở localStorage)
+                </label>
+              </div>
+              <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                {poolCount} key dự phòng
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              Nhập mỗi dòng 1 API key (tối đa 10 key, bỏ qua dòng trống hoặc dòng bắt đầu bằng <code>#</code>). Khi chấm bài Writing/Speaking gặp lỗi 429, hệ thống sẽ tự xoay sang key tiếp theo và tự fallback model dự phòng.
+            </p>
+            <textarea
+              rows={4}
+              spellCheck={false}
+              autoCorrect="off"
+              autoComplete="off"
+              value={poolText}
+              onChange={(e) => setPoolText(e.target.value)}
+              placeholder={"AQ.xxxx_key_1\nAIzaSyxxxx_key_2\nAQ.xxxx_key_3"}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono leading-relaxed text-slate-900"
+            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-semibold"
+              >
+                Lưu danh sách key
+              </button>
+              {poolCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearKeyPool}
+                  className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 inline-flex items-center gap-1"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Xóa danh sách
+                </button>
+              )}
+            </div>
           </form>
         </div>
       )}

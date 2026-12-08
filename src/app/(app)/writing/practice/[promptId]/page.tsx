@@ -10,8 +10,12 @@ import {
   Clock,
   Lightbulb,
   Loader2,
+  Pause,
+  Play,
+  RotateCcw,
   Send,
 } from "lucide-react";
+import { getGeminiPoolHeaders } from "@/lib/client/api-key-pool";
 
 interface PromptData {
   id: string;
@@ -52,6 +56,9 @@ function WritingPracticeEditor() {
   const [submissionId, setSubmissionId] = useState<string | null>(resumeId);
   const [essayText, setEssayText] = useState("");
   const [timeSpentSec, setTimeSpentSec] = useState(0);
+  const [countdownEnabled, setCountdownEnabled] = useState(true);
+  const [countdownSec, setCountdownSec] = useState(40 * 60);
+  const [timerPaused, setTimerPaused] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [grading, setGrading] = useState(false);
@@ -81,7 +88,11 @@ function WritingPracticeEditor() {
           return;
         }
         const promptData = await promptRes.json();
-        setPrompt(promptData.prompt);
+        const loadedPrompt: PromptData = promptData.prompt;
+        setPrompt(loadedPrompt);
+        const defaultLimit =
+          loadedPrompt.taskType === "task1_academic" ? 20 * 60 : 40 * 60;
+        setCountdownSec(defaultLimit);
 
         if (resumeId) {
           const subRes = await fetch(`/api/writing/submissions/${resumeId}`);
@@ -90,13 +101,39 @@ function WritingPracticeEditor() {
             const sub = subData.submission;
             if (sub && sub.status !== "graded") {
               setSubmissionId(sub.id);
-              setEssayText(sub.essayText || "");
-              setTimeSpentSec(sub.timeSpentSec || 0);
+              const subEssay = sub.essayText || "";
+              const subTime = sub.timeSpentSec || 0;
+              setEssayText(subEssay);
+              setTimeSpentSec(subTime);
+              setCountdownSec(Math.max(0, defaultLimit - subTime));
               setMode(sub.mode === "exam" ? "exam" : "practice");
               setSaveState("Đã tải bản nháp");
-              return;
+              if (subEssay.trim()) return;
             }
           }
+        }
+
+        // Restore local draft from localStorage if available
+        try {
+          const rawDraft = window.localStorage.getItem(
+            `ttie_writing_draft_${promptId}`
+          );
+          if (rawDraft) {
+            const parsed = JSON.parse(rawDraft) as {
+              essayText?: string;
+              timeSpentSec?: number;
+            };
+            if (parsed.essayText && parsed.essayText.trim()) {
+              setEssayText(parsed.essayText);
+              const restoredSec =
+                typeof parsed.timeSpentSec === "number" ? parsed.timeSpentSec : 0;
+              setTimeSpentSec(restoredSec);
+              setCountdownSec(Math.max(0, defaultLimit - restoredSec));
+              setSaveState("Đã khôi phục bản nháp tự động");
+            }
+          }
+        } catch {
+          // Ignore invalid localStorage draft
         }
       } finally {
         setLoading(false);
@@ -106,21 +143,25 @@ function WritingPracticeEditor() {
   }, [promptId, resumeId]);
 
   const examLimitSec = prompt?.taskType === "task1_academic" ? 20 * 60 : 40 * 60;
-  const remainingSec = Math.max(0, examLimitSec - timeSpentSec);
+  const remainingSec = countdownSec;
 
   // Timer tick
   useEffect(() => {
-    if (loading || grading || !prompt) return;
+    if (loading || grading || !prompt || timerPaused) return;
     const timer = setInterval(() => {
       setTimeSpentSec((prev) => prev + 1);
+      if (countdownEnabled) {
+        setCountdownSec((prev) => Math.max(0, prev - 1));
+      }
     }, 1000);
     return () => clearInterval(timer);
-  }, [loading, grading, prompt]);
+  }, [loading, grading, prompt, timerPaused, countdownEnabled]);
 
-  // Auto-submit when exam timer hits 0
+  // Auto-submit when exam countdown timer hits 0
   useEffect(() => {
     if (
       mode === "exam" &&
+      countdownEnabled &&
       prompt &&
       remainingSec === 0 &&
       !autoSubmittedRef.current &&
@@ -131,9 +172,39 @@ function WritingPracticeEditor() {
       handleSubmitGrade();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remainingSec, mode, prompt, grading]);
+  }, [remainingSec, mode, countdownEnabled, prompt, grading]);
 
-  // Auto-save draft every 15s
+  // Auto-save draft to localStorage every 3s
+  useEffect(() => {
+    if (loading || grading || !prompt) return;
+    const draftKey = `ttie_writing_draft_${promptId}`;
+    const localTimer = setInterval(() => {
+      const currentText = essayRef.current;
+      if (!currentText.trim()) return;
+      try {
+        window.localStorage.setItem(
+          draftKey,
+          JSON.stringify({
+            essayText: currentText,
+            timeSpentSec: timeRef.current,
+            updatedAt: Date.now(),
+          })
+        );
+        setSaveState(
+          `Đã lưu nháp tự động ${new Date().toLocaleTimeString("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })}`
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    }, 3000);
+    return () => clearInterval(localTimer);
+  }, [loading, grading, prompt, promptId]);
+
+  // Sync draft to server every 15s
   useEffect(() => {
     if (loading || grading || !prompt) return;
     const interval = setInterval(async () => {
@@ -195,6 +266,9 @@ function WritingPracticeEditor() {
     try {
       const res = await fetch(`/api/writing/prompts/${promptId}/hint`, {
         method: "POST",
+        headers: {
+          ...getGeminiPoolHeaders(),
+        },
       });
       const data = await res.json();
       if (!res.ok) {
@@ -228,7 +302,10 @@ function WritingPracticeEditor() {
 
       const res = await fetch(`/api/writing/submissions/${id}/grade`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...getGeminiPoolHeaders(),
+        },
         body: JSON.stringify({
           essay_text: essayText,
           time_spent_sec: timeSpentSec,
@@ -244,6 +321,11 @@ function WritingPracticeEditor() {
         return;
       }
 
+      try {
+        window.localStorage.removeItem(`ttie_writing_draft_${promptId}`);
+      } catch {
+        // Ignore storage errors
+      }
       router.push(`/writing/result/${id}`);
     } catch {
       setError("Lỗi kết nối khi chấm bài.");
@@ -299,18 +381,65 @@ function WritingPracticeEditor() {
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div
-            className={`inline-flex items-center gap-1.5 text-sm font-mono font-semibold px-3 py-1 rounded-lg ${
-              mode === "exam" && remainingSec < 300
-                ? "bg-red-50 text-red-700"
-                : "bg-slate-100 text-slate-700"
-            }`}
-          >
-            <Clock className="h-4 w-4" />
-            {mode === "exam"
-              ? formatSeconds(remainingSec)
-              : formatSeconds(timeSpentSec)}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1">
+            <div
+              className={`inline-flex items-center gap-1.5 text-sm font-mono font-semibold px-2 py-0.5 rounded-lg ${
+                countdownEnabled && remainingSec <= 300
+                  ? "bg-red-50 text-red-700"
+                  : "text-slate-800"
+              }`}
+            >
+              <Clock className="h-4 w-4" />
+              {countdownEnabled
+                ? formatSeconds(remainingSec)
+                : formatSeconds(timeSpentSec)}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!countdownEnabled && countdownSec === 0) {
+                  setCountdownSec(examLimitSec);
+                }
+                setCountdownEnabled((v) => !v);
+              }}
+              title="Bật hoặc tắt đồng hồ đếm ngược"
+              className={`text-[11px] font-medium px-2 py-1 rounded-md transition ${
+                countdownEnabled
+                  ? "bg-blue-100 text-blue-700"
+                  : "bg-slate-200 text-slate-600 hover:bg-slate-300"
+              }`}
+            >
+              {countdownEnabled ? "Đếm ngược: Bật" : "Đếm ngược: Tắt"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTimerPaused((p) => !p)}
+              title={timerPaused ? "Tiếp tục đồng hồ" : "Tạm dừng đồng hồ"}
+              className="p-1.5 rounded-md text-slate-600 hover:bg-slate-200 transition"
+            >
+              {timerPaused ? (
+                <Play className="h-3.5 w-3.5 text-emerald-600" />
+              ) : (
+                <Pause className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCountdownSec(examLimitSec);
+                setTimeSpentSec(0);
+                setTimerPaused(false);
+                autoSubmittedRef.current = false;
+              }}
+              title="Đặt lại đồng hồ"
+              className="p-1.5 rounded-md text-slate-600 hover:bg-slate-200 transition"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
           </div>
 
           <button
@@ -425,6 +554,10 @@ function WritingPracticeEditor() {
             value={essayText}
             onChange={(e) => setEssayText(e.target.value)}
             disabled={grading}
+            spellCheck={false}
+            autoCorrect="off"
+            autoComplete="off"
+            autoCapitalize="off"
             placeholder="Viết bài làm của bạn bằng tiếng Anh tại đây..."
             className="w-full flex-1 min-h-[380px] sm:min-h-[460px] resize-y border-0 focus:outline-none text-sm sm:text-base leading-relaxed text-slate-900"
           />

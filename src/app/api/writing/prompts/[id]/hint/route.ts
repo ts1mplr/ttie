@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { apiError } from "@/lib/api/response";
 import { getSession } from "@/lib/auth/session";
-import { GeminiKeyError, getUserGeminiConfig } from "@/lib/ai/gemini-client";
+import {
+  GeminiKeyError,
+  parseBackupApiKeysHeader,
+  resolveUserGeminiWithPool,
+} from "@/lib/ai/gemini-client";
 import { generateWritingHint } from "@/lib/ai/writing-grader";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await getSession();
@@ -23,12 +27,20 @@ export async function POST(
     return apiError(403, "FORBIDDEN", "Bạn không có quyền truy cập đề bài này.");
   }
 
+  const backupKeys = parseBackupApiKeysHeader(
+    request.headers.get("x-gemini-api-keys")
+  );
+
   try {
-    const { apiKey } = await getUserGeminiConfig(session.sub);
+    const { apiKey, fallbackApiKeys } = await resolveUserGeminiWithPool(
+      session.sub,
+      backupKeys
+    );
     const taskType =
       prompt.taskType === "task1_academic" ? "task1_academic" : "task2";
     const result = await generateWritingHint({
       apiKey,
+      fallbackApiKeys,
       userId: session.sub,
       taskType,
       promptText: prompt.promptText,

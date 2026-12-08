@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { apiError } from "@/lib/api/response";
 import { getSession } from "@/lib/auth/session";
-import { GeminiKeyError, getUserGeminiConfig } from "@/lib/ai/gemini-client";
+import {
+  GeminiKeyError,
+  parseBackupApiKeysHeader,
+  resolveUserGeminiWithPool,
+} from "@/lib/ai/gemini-client";
 import { countWords, gradeWritingEssay } from "@/lib/ai/writing-grader";
 import { gradeWritingSubmissionSchema } from "@/lib/validation/schemas";
 
@@ -42,12 +46,17 @@ export async function POST(
   const { essay_text, time_spent_sec } = parsed.data;
   const wordCount = countWords(essay_text);
 
+  const backupKeys = parseBackupApiKeysHeader(
+    request.headers.get("x-gemini-api-keys")
+  );
   let apiKey: string;
   let preferredModel: string;
+  let fallbackApiKeys: string[];
   try {
-    const cfg = await getUserGeminiConfig(session.sub);
+    const cfg = await resolveUserGeminiWithPool(session.sub, backupKeys);
     apiKey = cfg.apiKey;
     preferredModel = cfg.preferredModel;
+    fallbackApiKeys = cfg.fallbackApiKeys;
   } catch (err) {
     if (err instanceof GeminiKeyError) {
       return apiError(403, err.code, err.message);
@@ -87,6 +96,7 @@ export async function POST(
   try {
     const graded = await gradeWritingEssay({
       apiKey,
+      fallbackApiKeys,
       preferredModel,
       userId: session.sub,
       taskType:

@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Loader2, Send } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Send } from "lucide-react";
 import { AudioRecorder } from "@/components/speaking/AudioRecorder";
+import { Part2PrepPanel } from "@/components/speaking/Part2PrepPanel";
+import { QuestionSpeakerButton } from "@/components/speaking/QuestionSpeakerButton";
+import { getGeminiPoolHeaders } from "@/lib/client/api-key-pool";
 
 interface SpeakingPromptItem {
   id: string;
@@ -25,9 +28,10 @@ export default function SpeakingExamPage() {
   const [turns, setTurns] = useState<RecordedTurn[]>([]);
   const [stepIdx, setStepIdx] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [prepSec, setPrepSec] = useState<number | null>(null);
+  const [prepReady, setPrepReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const recorderSectionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     async function loadExamSet() {
@@ -57,12 +61,6 @@ export default function SpeakingExamPage() {
     }
     loadExamSet();
   }, []);
-
-  useEffect(() => {
-    if (prepSec === null || prepSec <= 0) return;
-    const t = setInterval(() => setPrepSec((p) => (p ? p - 1 : 0)), 1000);
-    return () => clearInterval(t);
-  }, [prepSec]);
 
   async function handleFinishExam() {
     const recorded = turns.filter((t) => t.blob !== null);
@@ -109,6 +107,9 @@ export default function SpeakingExamPage() {
 
       const gradeRes = await fetch(`/api/speaking/sessions/${session.id}/grade`, {
         method: "POST",
+        headers: {
+          ...getGeminiPoolHeaders(),
+        },
       });
       const gradeData = await gradeRes.json();
       if (!gradeRes.ok) {
@@ -173,7 +174,7 @@ export default function SpeakingExamPage() {
             type="button"
             onClick={() => {
               setStepIdx(idx);
-              setPrepSec(null);
+              setPrepReady(false);
             }}
             className={`flex-1 py-1.5 rounded-lg text-xs font-medium border transition flex items-center justify-center gap-1 ${
               idx === stepIdx
@@ -204,9 +205,15 @@ export default function SpeakingExamPage() {
           )}
         </div>
 
-        <h1 className="text-lg font-bold text-slate-900">
-          {current.prompt.questionText}
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-lg font-bold text-slate-900 flex-1 min-w-[200px]">
+            {current.prompt.questionText}
+          </h1>
+          <QuestionSpeakerButton
+            text={current.prompt.questionText}
+            cuePoints={current.prompt.cueCardPoints}
+          />
+        </div>
 
         {current.prompt.cueCardPoints && current.prompt.cueCardPoints.length > 0 && (
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
@@ -222,31 +229,37 @@ export default function SpeakingExamPage() {
         )}
 
         {current.prompt.part === "2" && (
-          <button
-            type="button"
-            onClick={() => setPrepSec(60)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <Clock className="h-3.5 w-3.5" />
-            {prepSec === null
-              ? "Đếm 1 phút chuẩn bị"
-              : prepSec > 0
-                ? `Còn ${prepSec}s chuẩn bị`
-                : "Hết 1 phút — Bắt đầu nói (tối đa 2 phút)"}
-          </button>
+          <Part2PrepPanel
+            disabled={submitting}
+            onPrepFinished={() => {
+              setPrepReady(true);
+              recorderSectionRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+              });
+            }}
+          />
         )}
 
-        <AudioRecorder
-          maxSeconds={current.prompt.part === "2" ? 120 : 60}
-          disabled={submitting}
-          onRecorded={(blob, dur) => {
-            setTurns((prev) =>
-              prev.map((item, i) =>
-                i === stepIdx ? { ...item, blob, durationSec: dur } : item
-              )
-            );
-          }}
-        />
+        <div
+          ref={recorderSectionRef}
+          className={`rounded-2xl transition ${
+            prepReady ? "ring-2 ring-emerald-500 ring-offset-2" : ""
+          }`}
+        >
+          <AudioRecorder
+            maxSeconds={current.prompt.part === "2" ? 120 : 60}
+            disabled={submitting}
+            onRecorded={(blob, dur) => {
+              setTurns((prev) =>
+                prev.map((item, i) =>
+                  i === stepIdx ? { ...item, blob, durationSec: dur } : item
+                )
+              );
+              setPrepReady(false);
+            }}
+          />
+        </div>
 
         {error && (
           <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
@@ -260,7 +273,7 @@ export default function SpeakingExamPage() {
             disabled={stepIdx === 0}
             onClick={() => {
               setStepIdx(stepIdx - 1);
-              setPrepSec(null);
+              setPrepReady(false);
             }}
             className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-40"
           >
@@ -272,7 +285,7 @@ export default function SpeakingExamPage() {
               type="button"
               onClick={() => {
                 setStepIdx(stepIdx + 1);
-                setPrepSec(null);
+                setPrepReady(false);
               }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 text-sm font-medium"
             >

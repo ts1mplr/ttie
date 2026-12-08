@@ -121,8 +121,49 @@ export function buildModelFallbackChain(preferredModel?: string): string[] {
   return Array.from(new Set<string>([preferred, ...SUPPORTED_GEMINI_MODELS]));
 }
 
+export function parseBackupApiKeysHeader(headerValue: string | null): string[] {
+  if (!headerValue) return [];
+  const items = headerValue
+    .split(",")
+    .map((k) => k.trim())
+    .filter((k) => k.length >= 15);
+  return Array.from(new Set(items)).slice(0, 10);
+}
+
+export async function resolveUserGeminiWithPool(
+  userId: string,
+  backupKeys: string[]
+): Promise<{
+  apiKey: string;
+  preferredModel: string;
+  fallbackApiKeys: string[];
+}> {
+  try {
+    const cfg = await getUserGeminiConfig(userId);
+    return {
+      apiKey: cfg.apiKey,
+      preferredModel: cfg.preferredModel,
+      fallbackApiKeys: backupKeys,
+    };
+  } catch (err) {
+    if (
+      err instanceof GeminiKeyError &&
+      err.code === "MISSING_API_KEY" &&
+      backupKeys.length > 0
+    ) {
+      return {
+        apiKey: backupKeys[0],
+        preferredModel: "gemini-4-hydrogen",
+        fallbackApiKeys: backupKeys.slice(1),
+      };
+    }
+    throw err;
+  }
+}
+
 export async function runGeminiInteraction(params: {
   apiKey: string;
+  fallbackApiKeys?: string[];
   preferredModel?: string;
   input: GeminiInputContent;
   systemInstruction?: string;
@@ -130,116 +171,133 @@ export async function runGeminiInteraction(params: {
   userIdForLog?: string;
   feature?: string;
 }): Promise<GeminiCallResult> {
-  const ai = createGeminiClient(params.apiKey);
   const preferred = params.preferredModel || "gemini-4-hydrogen";
-  const candidates = buildModelFallbackChain(params.preferredModel);
+  const modelCandidates = buildModelFallbackChain(params.preferredModel);
+  const apiKeyCandidates = Array.from(
+    new Set<string>([params.apiKey, ...(params.fallbackApiKeys ?? [])].filter(Boolean))
+  );
 
   const startedAt = Date.now();
   let lastErr: unknown = null;
   let sawRateLimit = false;
+  const invalidKeys = new Set<string>();
 
-  for (const model of candidates) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const interaction = await ai.interactions.create({
-          model,
-          input: params.input,
-          ...(params.systemInstruction
-            ? { system_instruction: params.systemInstruction }
-            : {}),
-          ...(params.jsonSchema
-            ? {
-                response_format: {
-                  type: "text" as const,
-                  mime_type: "application/json",
-                  schema: params.jsonSchema,
-                },
-              }
-            : {}),
-          store: false,
-        });
+  for (const model of modelCandidates) {
+    for (const key of apiKeyCandidates) {
+      if (invalidKeys.has(key)) continue;
+      const ai = createGeminiClient(key);
 
-        const latencyMs = Date.now() - startedAt;
-        const inputTokens = interaction.usage?.total_input_tokens ?? 0;
-        const outputTokens = interaction.usage?.total_output_tokens ?? 0;
-        const totalTokens =
-          interaction.usage?.total_tokens ?? inputTokens + outputTokens;
-
-        if (params.userIdForLog && params.feature) {
-          await prisma.aiUsageLog.create({
-            data: {
-              userId: params.userIdForLog,
-              feature: params.feature,
-              modelUsed: model,
-              inputTokens,
-              outputTokens,
-              totalTokens,
-              latencyMs,
-              status: "success",
-            },
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const interaction = await ai.interactions.create({
+            model,
+            input: params.input,
+            ...(params.systemInstruction
+              ? { system_instruction: params.systemInstruction }
+              : {}),
+            ...(params.jsonSchema
+              ? {
+                  response_format: {
+                    type: "text" as const,
+                    mime_type: "application/json",
+                    schema: params.jsonSchema,
+                  },
+                }
+              : {}),
+            store: false,
           });
-        }
 
-        return {
-          text: interaction.output_text ?? "",
-          modelUsed: model,
-          inputTokens,
-          outputTokens,
-          totalTokens,
-          latencyMs,
-        };
-      } catch (err) {
-        lastErr = err;
-        if (isAuthError(err)) {
+          const latencyMs = Date.now() - startedAt;
+          const inputTokens = interaction.usage?.total_input_tokens ?? 0;
+          const outputTokens = interaction.usage?.total_output_tokens ?? 0;
+          const totalTokens =
+            interaction.usage?.total_tokens ?? inputTokens + outputTokens;
+
           if (params.userIdForLog && params.feature) {
             await prisma.aiUsageLog.create({
               data: {
                 userId: params.userIdForLog,
                 feature: params.feature,
                 modelUsed: model,
-                latencyMs: Date.now() - startedAt,
-                status: "error",
-                errorCode: "INVALID_API_KEY",
+                inputTokens,
+                outputTokens,
+                totalTokens,
+                latencyMs,
+                status: "success",
               },
             });
           }
-          throw new GeminiKeyError(
-            "INVALID_API_KEY",
-            "Gemini API key không hợp lệ hoặc đã bị thu hồi. Vui lòng kiểm tra lại trong Cài đặt."
-          );
-        }
-        if (isRateLimitError(err)) {
-          sawRateLimit = true;
-          break;
-        }
-        if (isBadRequestError(err)) {
-          if (params.userIdForLog && params.feature) {
-            await prisma.aiUsageLog.create({
-              data: {
-                userId: params.userIdForLog,
-                feature: params.feature,
-                modelUsed: model,
-                latencyMs: Date.now() - startedAt,
-                status: "error",
-                errorCode: "AI_BAD_REQUEST",
-              },
-            });
+
+          return {
+            text: interaction.output_text ?? "",
+            modelUsed: model,
+            inputTokens,
+            outputTokens,
+            totalTokens,
+            latencyMs,
+          };
+        } catch (err) {
+          lastErr = err;
+          if (isAuthError(err)) {
+            invalidKeys.add(key);
+            break;
           }
-          throw new GeminiKeyError(
-            "AI_BAD_REQUEST",
-            `Yêu cầu gửi tới Gemini không hợp lệ (400): ${String(err)}`
-          );
-        }
-        if (isModelNotFound404(err)) {
+          if (isBadRequestError(err)) {
+            if (params.userIdForLog && params.feature) {
+              await prisma.aiUsageLog.create({
+                data: {
+                  userId: params.userIdForLog,
+                  feature: params.feature,
+                  modelUsed: model,
+                  latencyMs: Date.now() - startedAt,
+                  status: "error",
+                  errorCode: "AI_BAD_REQUEST",
+                },
+              });
+            }
+            throw new GeminiKeyError(
+              "AI_BAD_REQUEST",
+              `Yêu cầu gửi tới Gemini không hợp lệ (400): ${String(err)}`
+            );
+          }
+          if (isRateLimitError(err)) {
+            sawRateLimit = true;
+            break;
+          }
+          if (isModelNotFound404(err)) {
+            break;
+          }
+          if (isTransient503(err) && attempt === 0) {
+            await sleep(1500);
+            continue;
+          }
           break;
         }
-        if (isTransient503(err) && attempt === 0) {
-          await sleep(1500);
-          continue;
-        }
+      }
+
+      if (lastErr && isModelNotFound404(lastErr)) {
         break;
       }
     }
+  }
+
+  if (invalidKeys.size === apiKeyCandidates.length) {
+    if (params.userIdForLog && params.feature) {
+      await prisma.aiUsageLog.create({
+        data: {
+          userId: params.userIdForLog,
+          feature: params.feature,
+          modelUsed: preferred,
+          latencyMs: Date.now() - startedAt,
+          status: "error",
+          errorCode: "INVALID_API_KEY",
+        },
+      });
+    }
+    throw new GeminiKeyError(
+      "INVALID_API_KEY",
+      "Gemini API key không hợp lệ hoặc đã bị thu hồi. Vui lòng kiểm tra lại trong Cài đặt."
+    );
   }
 
   if (sawRateLimit) {
@@ -258,7 +316,7 @@ export async function runGeminiInteraction(params: {
 
     throw new GeminiKeyError(
       "AI_RATE_LIMITED",
-      `Tất cả model dự phòng (${candidates.join(", ")}) đều đang chạm giới hạn lượt gọi (429). Vui lòng chờ ~1 phút rồi thử lại hoặc đợi reset hạn mức ngày.`
+      `Đã thử ${apiKeyCandidates.length} API key qua các model (${modelCandidates.join(", ")}) nhưng đều đang chạm giới hạn lượt gọi (429). Vui lòng thêm key dự phòng trong Cài đặt hoặc chờ ~1 phút rồi thử lại.`
     );
   }
 

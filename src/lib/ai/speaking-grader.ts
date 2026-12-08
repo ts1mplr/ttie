@@ -333,6 +333,7 @@ export interface SpeakingAudioItem {
 
 export async function gradeSpeakingSession(params: {
   apiKey: string;
+  fallbackApiKeys?: string[];
   preferredModel: string;
   userId: string;
   mode: "practice" | "exam";
@@ -365,6 +366,7 @@ export async function gradeSpeakingSession(params: {
 
   const aiRes = await runGeminiInteraction({
     apiKey: params.apiKey,
+    fallbackApiKeys: params.fallbackApiKeys,
     preferredModel: params.preferredModel,
     systemInstruction: buildSpeakingSystemInstruction(params.mode),
     input: contentParts,

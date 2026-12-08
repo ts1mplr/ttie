@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Clock, Loader2, Send } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Loader2, Send } from "lucide-react";
 import { AudioRecorder } from "@/components/speaking/AudioRecorder";
+import { Part2PrepPanel } from "@/components/speaking/Part2PrepPanel";
+import { QuestionSpeakerButton } from "@/components/speaking/QuestionSpeakerButton";
+import { getGeminiPoolHeaders } from "@/lib/client/api-key-pool";
 
 interface PromptDetail {
   id: string;
@@ -22,9 +25,10 @@ export default function SpeakingPracticeSinglePage() {
   const [loading, setLoading] = useState(true);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [durationSec, setDurationSec] = useState(0);
-  const [prepSec, setPrepSec] = useState<number | null>(null);
+  const [prepReady, setPrepReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const recorderSectionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     fetch(`/api/speaking/prompts/${params.promptId}`)
@@ -32,12 +36,6 @@ export default function SpeakingPracticeSinglePage() {
       .then((d) => setPrompt(d?.prompt ?? null))
       .finally(() => setLoading(false));
   }, [params.promptId]);
-
-  useEffect(() => {
-    if (prepSec === null || prepSec <= 0) return;
-    const t = setInterval(() => setPrepSec((p) => (p ? p - 1 : 0)), 1000);
-    return () => clearInterval(t);
-  }, [prepSec]);
 
   async function handleSubmit() {
     if (!prompt || !blob) return;
@@ -77,6 +75,9 @@ export default function SpeakingPracticeSinglePage() {
 
       const gradeRes = await fetch(`/api/speaking/sessions/${sessionId}/grade`, {
         method: "POST",
+        headers: {
+          ...getGeminiPoolHeaders(),
+        },
       });
       const gradeData = await gradeRes.json();
       if (!gradeRes.ok) {
@@ -134,9 +135,15 @@ export default function SpeakingPracticeSinglePage() {
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-        <h1 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
-          {prompt.questionText}
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug flex-1 min-w-[200px]">
+            {prompt.questionText}
+          </h1>
+          <QuestionSpeakerButton
+            text={prompt.questionText}
+            cuePoints={cuePoints}
+          />
+        </div>
 
         {cuePoints.length > 0 && (
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
@@ -152,30 +159,34 @@ export default function SpeakingPracticeSinglePage() {
         )}
 
         {prompt.part === "2" && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPrepSec(60)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <Clock className="h-3.5 w-3.5" />
-              {prepSec === null
-                ? "Bấm giờ chuẩn bị 1 phút"
-                : prepSec > 0
-                  ? `Còn ${prepSec}s chuẩn bị`
-                  : "Hết 1 phút chuẩn bị — Bắt đầu nói!"}
-            </button>
-          </div>
+          <Part2PrepPanel
+            disabled={submitting}
+            onPrepFinished={() => {
+              setPrepReady(true);
+              recorderSectionRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+              });
+            }}
+          />
         )}
 
-        <AudioRecorder
-          maxSeconds={prompt.part === "2" ? 130 : 90}
-          disabled={submitting}
-          onRecorded={(recordedBlob, dur) => {
-            setBlob(recordedBlob);
-            setDurationSec(dur);
-          }}
-        />
+        <div
+          ref={recorderSectionRef}
+          className={`rounded-2xl transition ${
+            prepReady ? "ring-2 ring-emerald-500 ring-offset-2" : ""
+          }`}
+        >
+          <AudioRecorder
+            maxSeconds={prompt.part === "2" ? 120 : 90}
+            disabled={submitting}
+            onRecorded={(recordedBlob, dur) => {
+              setBlob(recordedBlob);
+              setDurationSec(dur);
+              setPrepReady(false);
+            }}
+          />
+        </div>
 
         {error && (
           <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700 flex items-center justify-between gap-2">
