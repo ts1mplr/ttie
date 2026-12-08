@@ -47,7 +47,7 @@ TTIE là ứng dụng web luyện **IELTS Academic Writing & Speaking** cho cá 
 
 - **Framework & Ngôn ngữ:** Next.js `^15.3.0` (App Router, Turbopack), React `^19.0.0`, TypeScript `^5.8.0`
 - **Giao diện:** Tailwind CSS `^3.4.17`, `lucide-react` `^0.503.0`
-- **Database & ORM:** PostgreSQL + Prisma `^6.5.0` (16 model trong `prisma/schema.prisma`)
+- **Database & ORM:** PostgreSQL + Prisma `^6.5.0` (17 model trong `prisma/schema.prisma`)
 - **AI SDK:** `@google/genai` (Interactions API `v1beta`)
 - **Validation & Xử lý dữ liệu:** Zod `^3.24.0`, `bcryptjs`, Web Crypto (HS256 JWT & AES-256-GCM), `mammoth` `^1.13.1` (đọc file `.docx`)
 - **Testing:** Vitest `^3.1.0`
@@ -146,9 +146,8 @@ npm test
    npm run db:push
    npm run db:seed
    ```
-5. **Lưu ý về lưu trữ file (Audio & Tài liệu):**
-   - Bản hiện tại đang lưu file ghi âm Speaking (`uploads/speaking/`) và file tài liệu (`uploads/documents/`) trên ổ đĩa local bằng `fs`.
-   - Khi chạy trên môi trường serverless như Vercel, hệ thống tệp local không lưu bền vững qua nhiều request/deployment. Để lưu giữ lâu dài file audio và tài liệu trên production, cần nối `src/lib/storage/audio-storage.ts` và `src/lib/storage/document-storage.ts` sang object storage ngoài (ví dụ **Supabase Storage** hoặc **Cloudflare R2**).
+5. **Lưu trữ file (Audio Speaking & Tài liệu):**
+   - File ghi âm Speaking và tài liệu upload được lưu trực tiếp trong bảng `stored_files` (`StoredFile`) trên PostgreSQL (Neon/Supabase) nên chạy ngay trên Vercel serverless mà không cần cấu hình thêm dịch vụ lưu trữ ngoài (lưu ý giới hạn request body ~4.5MB mặc định của Vercel Serverless cho mỗi lần upload).
 
 ---
 

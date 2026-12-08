@@ -10,6 +10,8 @@ import {
 import { gradeSpeakingSession } from "@/lib/ai/speaking-grader";
 import { readAudioFile } from "@/lib/storage/audio-storage";
 
+export const maxDuration = 60;
+
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }

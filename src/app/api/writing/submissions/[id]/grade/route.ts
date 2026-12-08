@@ -10,6 +10,8 @@ import {
 import { countWords, gradeWritingEssay } from "@/lib/ai/writing-grader";
 import { gradeWritingSubmissionSchema } from "@/lib/validation/schemas";
 
+export const maxDuration = 60;
+
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }

@@ -318,3 +318,13 @@ model AiUsageLog {
   @@index([userId, createdAt(sort: Desc)])
   @@map("ai_usage_logs")
 }
+
+model StoredFile {
+  storageKey String   @id @map("storage_key")
+  mimeType   String   @map("mime_type")
+  sizeBytes  Int      @map("size_bytes")
+  data       Bytes
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("stored_files")
+}

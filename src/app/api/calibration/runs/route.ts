@@ -8,6 +8,8 @@ import { WRITING_PROMPT_VERSION } from "@/lib/ai/rubrics";
 import { gradeWritingEssay } from "@/lib/ai/writing-grader";
 import { SUPPORTED_GEMINI_MODELS } from "@/lib/validation/schemas";
 
+export const maxDuration = 60;
+
 const runCalibrationSchema = z.object({
   mode: z.enum(["practice", "exam"]).default("exam"),
   model: z.enum(SUPPORTED_GEMINI_MODELS).optional(),

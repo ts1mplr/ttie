@@ -6,6 +6,8 @@ import { GeminiKeyError, getUserGeminiConfig } from "@/lib/ai/gemini-client";
 import { processDocumentWithAI } from "@/lib/ai/document-processor";
 import { readDocumentFile } from "@/lib/storage/document-storage";
 
+export const maxDuration = 60;
+
 export async function POST(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
