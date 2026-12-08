@@ -1,0 +1,187 @@
+{
+  "sample": "7_7_5/zim_03_digital_films.txt",
+  "expected_band": "7_7_5",
+  "model_used": "gemini-3.5-flash-lite",
+  "ai_overall": 6.0,
+  "usage": {
+    "total_tokens": 5846,
+    "input_tokens": 3187,
+    "output_tokens": 2659
+  },
+  "result": {
+    "summary_vi": "Bài viết của bạn bám sát đề bài, nêu rõ quan điểm theo hướng tích cực và có bố cục rõ ràng với các đoạn thân bài cụ thể. Tuy nhiên, bài viết còn lạm dụng các cấu trúc lặp từ (such as, advancement, people) và một số câu văn bị dài dòng, thiếu sự tinh tế trong từ vựng học thuật.",
+    "criteria_feedback": {
+      "task_response": {
+        "band": 6,
+        "rationale_vi": "Bài viết trả lời đúng trọng tâm đề bài, có đưa ra quan điểm cá nhân rõ ràng là xu hướng tích cực. Các ý chính liên quan đến sự sáng tạo, cơ hội nghề nghiệp và sự đa dạng của phim ảnh được đề cập, nhưng một số đoạn giải thích còn lặp ý và thiếu các dẫn chứng sắc bén hơn.",
+        "strengths_vi": [
+          "Xác định rõ ràng quan điểm là xu hướng tích cực.",
+          "Đưa ra các luận điểm logic về sở thích cá nhân, cơ hội nghề nghiệp và sự đa dạng điện ảnh."
+        ],
+        "weaknesses_vi": [
+          "Có hiện tượng lặp lại ý tưởng và từ khóa giữa các câu.",
+          "Thiếu các ví dụ cụ thể hoặc lập luận sâu hơn ở đoạn 2."
+        ]
+      },
+      "coherence_cohesion": {
+        "band": 6,
+        "rationale_vi": "Bài viết có chia đoạn rõ ràng (mở bài, 2 thân bài, kết bài) và sử dụng các từ nối tuần tự (Firstly, Secondly, Besides, And finally). Tuy nhiên, liên kết trong câu đôi chỗ còn máy móc và lạm dụng cụm từ 'such as' hoặc 'and thanks to'.",
+        "strengths_vi": [
+          "Bố cục bài viết hoàn chỉnh với đầy đủ các phần.",
+          "Sử dụng từ nối chuyển ý ở đầu câu giúp người đọc dễ theo dõi."
+        ],
+        "weaknesses_vi": [
+          "Việc lạm dụng liên từ kết hợp làm câu bị kéo dài không cần thiết.",
+          "Sự phát triển ý trong đoạn thân bài thứ hai hơi dồn dập."
+        ]
+      },
+      "lexical_resource": {
+        "band": 6,
+        "rationale_vi": "Vốn từ vựng đủ để diễn đạt ý tưởng về công nghệ và làm phim (digital technology, smartphone, creative outlet, production companies). Tuy nhiên, từ vựng còn mang tính phổ thông, lặp từ nhiều (advancement, people, films) và thiếu các cụm từ ăn ý (collocations) nâng cao.",
+        "strengths_vi": [
+          "Sử dụng từ vựng chính xác, dễ hiểu và phù hợp với chủ đề công nghệ.",
+          "Không có lỗi chính tả nghiêm trọng."
+        ],
+        "weaknesses_vi": [
+          "Lặp từ 'people', 'films', và 'advancement' quá nhiều lần.",
+          "Thiếu các từ vựng học thuật ít phổ biến hơn (less common lexical items)."
+        ]
+      },
+      "grammatical_range_accuracy": {
+        "band": 6,
+        "rationale_vi": "Bạn sử dụng được sự kết hợp giữa câu đơn và câu phức (ví dụ: mệnh đề quan hệ 'who may not have been able...'). Tuy nhiên, có xu hướng viết các câu ghép dài bằng cách nối nhiều mệnh đề bằng chữ 'and', dẫn đến cấu trúc ngữ pháp thiếu sự linh hoạt.",
+        "strengths_vi": [
+          "Kiểm soát ngữ pháp tương đối tốt ở các câu đơn giản và câu phức cơ bản.",
+          "Các thì động từ được sử dụng đồng nhất và chính xác."
+        ],
+        "weaknesses_vi": [
+          "Lạm dụng liên từ 'and' để nối quá nhiều ý trong một câu dài.",
+          "Thiếu sự đa dạng về các cấu trúc câu đảo ngữ hoặc mệnh đề trạng ngữ nâng cao."
+        ]
+      }
+    },
+    "inline_errors": [
+      {
+        "original_snippet": "and will discuss the issue in the following essay",
+        "correction_en": "and this essay will examine this trend in detail",
+        "category": "task",
+        "criterion": "TR",
+        "explanation_vi": "Tránh dùng lối diễn đạt văn mẫu học sinh (discuss the issue in the following essay) vì examiners thường không đánh giá cao."
+      },
+      {
+        "original_snippet": "making films is now reasonably simple for many people",
+        "correction_en": "filmmaking has become remarkably accessible to the general public",
+        "category": "vocabulary",
+        "criterion": "LR",
+        "explanation_vi": "Dùng từ 'accessible' thay vì 'reasonably simple' để nghe học thuật và tự nhiên hơn."
+      },
+      {
+        "original_snippet": "There are even many apps available these days that allow people to shoot and edit short films",
+        "correction_en": "A myriad of mobile applications now enable users to shoot and edit cinematic pieces",
+        "category": "vocabulary",
+        "criterion": "LR",
+        "explanation_vi": "Thay thế các từ ngữ phổ thông 'many apps available these days' bằng từ vựng phong phú hơn."
+      },
+      {
+        "original_snippet": "or those with a natural talent for film-making are able to follow their dreams",
+        "correction_en": "or aspiring directors endowed with raw talent can pursue their artistic aspirations",
+        "category": "grammar",
+        "criterion": "GRA",
+        "explanation_vi": "Cấu trúc câu gốc bị lủng củng ở vế 'or those with... are able to'. Cần tinh chỉnh lại để câu trôi chảy hơn."
+      },
+      {
+        "original_snippet": "And finally, technology has now allowed people to create documentaries",
+        "correction_en": "Finally, technological advancements empower individuals to produce insightful documentaries",
+        "category": "cohesion",
+        "criterion": "CC",
+        "explanation_vi": "Tránh bắt đầu câu bằng liên từ 'And' trong bài viết học thuật IELTS Writing Task 2."
+      },
+      {
+        "original_snippet": "In the past, what films and documentaries people were able to see was limited to what was produced by large film production companies",
+        "correction_en": "Previously, audiences were restricted to viewing content exclusively produced by major studios",
+        "category": "grammar",
+        "criterion": "GRA",
+        "explanation_vi": "Mệnh đề danh ngữ lồng nhau trong câu gốc khá rườm rà, nên rút gọn lại để rõ nghĩa."
+      },
+      {
+        "original_snippet": "In conclusion, although there may be some minor drawbacks of this development, they are far outweighed by the benefits that it brings.",
+        "correction_en": "In conclusion, while this phenomenon might present slight drawbacks, the overall benefits it yields are significantly greater.",
+        "category": "vocabulary",
+        "criterion": "LR",
+        "explanation_vi": "Biến đổi câu kết luận cho bớt rập khuôn bằng cách sử dụng các từ vựng đồng nghĩa chất lượng hơn."
+      }
+    ],
+    "sentence_rewrites": [
+      {
+        "original_en": "Thanks to the advancement of personal electronic devices, such as smartphones, computers, and digital cameras, making films is now reasonably simple for many people.",
+        "improved_en": "Thanks to the proliferation of personal electronic devices like smartphones and digital cameras, filmmaking has become remarkably accessible to the masses.",
+        "reason_vi": "Thay thế 'advancement' bằng 'proliferation' và 'reasonably simple' bằng 'accessible to the masses' giúp câu văn mang màu sắc học thuật hơn.",
+        "criteria_improved": [
+          "LR",
+          "GRA"
+        ]
+      },
+      {
+        "original_en": "There are even many apps available these days that allow people to shoot and edit short films on their smartphones, and then upload the content to social media and other platforms for people to see.",
+        "improved_en": "A plethora of mobile applications now enable individuals to shoot, edit, and instantly share their cinematic works across various social media platforms.",
+        "reason_vi": "Gom gọn câu văn dài dòng, tránh lặp lại từ 'people' nhiều lần bằng cách sử dụng các động từ mạnh như 'enable', 'share'.",
+        "criteria_improved": [
+          "CC",
+          "LR",
+          "GRA"
+        ]
+      },
+      {
+        "original_en": "In the past couple of decades, Hollywood movies have become repetitive and boring for many people, and thanks to the development of technology, many creative directors and film-makers who may not have been able to produce their films or release them to the mainstream public are now able to thanks to the internet and digital technology.",
+        "improved_en": "While mainstream Hollywood productions have increasingly grown formulaic over recent decades, digital technology and the internet now afford independent filmmakers a viable platform to showcase their creativity.",
+        "reason_vi": "Câu gốc bị lặp từ 'thanks to' và dây dưa quá nhiều ý. Viết lại giúp cô đọng ý tưởng và làm rõ sự đối lập.",
+        "criteria_improved": [
+          "TR",
+          "CC",
+          "GRA"
+        ]
+      },
+      {
+        "original_en": "In the past, what films and documentaries people were able to see was limited to what was produced by large film production companies, whose main concerns are making profits.",
+        "improved_en": "Historically, viewers were restricted to content monopolized by major commercial studios whose primary objective was maximizing profits.",
+        "reason_vi": "Loại bỏ cấu trúc rườm rà, dùng từ 'monopolized' và 'commercial studios' để tăng độ chính xác từ vựng.",
+        "criteria_improved": [
+          "LR",
+          "GRA"
+        ]
+      }
+    ],
+    "vocabulary_suggestions": [
+      {
+        "word_or_phrase": "democratization of filmmaking",
+        "meaning_vi": "Sự phổ cập hóa việc làm phim (ai cũng có thể làm phim)",
+        "example_en": "The democratization of filmmaking allows amateurs to express their creativity without massive budgets."
+      },
+      {
+        "word_or_phrase": "independent filmmaker",
+        "meaning_vi": "Nhà làm phim độc lập",
+        "example_en": "Digital technology has leveled the playing field for independent filmmakers."
+      },
+      {
+        "word_or_phrase": "formulaic plot",
+        "meaning_vi": "Cốt truyện rập khuôn, nhàm chán",
+        "example_en": "Many modern blockbusters suffer from formulaic plots and lack originality."
+      },
+      {
+        "word_or_phrase": "mainstream studio",
+        "meaning_vi": "Hãng phim lớn chính thống",
+        "example_en": "Unlike mainstream studios, digital creators can experiment with niche topics."
+      },
+      {
+        "word_or_phrase": "creative outlet",
+        "meaning_vi": "Phương tiện giải tỏa/thể hiện sự sáng tạo",
+        "example_en": "Short-video apps serve as a fantastic creative outlet for the younger generation."
+      }
+    ],
+    "next_priorities_vi": [
+      "Giảm thiểu việc lặp lại các từ khóa thông dụng như 'people', 'films', và 'advancement' bằng cách sử dụng từ đồng nghĩa hoặc đại từ.",
+      "Tránh viết các câu quá dài bị nối bằng quá nhiều chữ 'and'; thay vào đó, hãy ngắt câu hoặc dùng mệnh đề quan hệ, trạng từ ngắn gọn.",
+      "Nâng cấp vốn từ vựng học thuật liên quan đến chủ đề truyền thông và công nghệ."
+    ]
+  }
+}

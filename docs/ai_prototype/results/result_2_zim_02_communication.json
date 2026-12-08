@@ -1,0 +1,144 @@
+{
+  "sample": "7_7_5/zim_02_communication.txt",
+  "expected_band": "7_7_5",
+  "model_used": "gemini-3.5-flash-lite",
+  "ai_overall": 6.0,
+  "usage": {
+    "total_tokens": 4936,
+    "input_tokens": 3101,
+    "output_tokens": 1835
+  },
+  "result": {
+    "summary_vi": "Bài viết có bố cục rõ ràng, lập luận mạch lạc và đúng trọng tâm đề bài. Tuy nhiên, bài viết còn gặp một số lỗi về ngữ pháp (như comma splice) và cấu trúc câu, từ vựng dừng ở mức an toàn nên khó đạt band cao hơn.",
+    "criteria_feedback": {
+      "task_response": {
+        "band": 6,
+        "rationale_vi": "Bài viết giải quyết được yêu cầu của đề bài, đưa ra quan điểm rõ ràng và phát triển các ý chính (ưu điểm của nói và viết). Tuy nhiên, các luận điểm chưa được đào sâu và mở rộng tối đa, kết luận còn mang tính chung chung.",
+        "strengths_vi": [
+          "Trả lời trực tiếp câu hỏi của đề bài",
+          "Có lập luận và ví dụ cho cả hai mặt vấn đề"
+        ],
+        "weaknesses_vi": [
+          "Phát triển ý chưa thực sự sâu sắc",
+          "Kết luận hơi ngắn và lặp lại ý đã nêu"
+        ]
+      },
+      "coherence_cohesion": {
+        "band": 6,
+        "rationale_vi": "Thông tin được sắp xếp logic, có phân đoạn rõ ràng bằng các từ nối như 'On the one hand', 'On the other hand'. Tuy nhiên việc sử dụng liên từ đôi chỗ còn máy móc hoặc gặp lỗi ngữ pháp liên kết câu.",
+        "strengths_vi": [
+          "Bố cục bài viết chuẩn mực với mở bài, thân bài, kết bài",
+          "Sử dụng các từ chỉ thứ tự và chuyển ý hợp lý"
+        ],
+        "weaknesses_vi": [
+          "Lỗi liên kết câu (comma splice) ở đoạn mở đầu",
+          "Sự chuyển tiếp giữa các ý trong đoạn thân bài đôi chỗ chưa thực sự mượt mà"
+        ]
+      },
+      "lexical_resource": {
+        "band": 6,
+        "rationale_vi": "Vốn từ vựng đủ dùng để truyền tải ý nghĩa một cách rõ ràng, có một số cụm từ tốt về chủ đề giao tiếp. Tuy nhiên thiếu các từ vựng nâng cao (less common lexical items) và đôi chỗ dùng từ còn lặp lại.",
+        "strengths_vi": [
+          "Sử dụng từ vựng chính xác và phù hợp với chủ đề",
+          "Ít lỗi chính tả"
+        ],
+        "weaknesses_vi": [
+          "Phạm vi từ vựng còn hạn chế, chưa có nhiều từ học thuật",
+          "Hiện tượng lặp từ (effective, tool, documents)"
+        ]
+      },
+      "grammatical_range_accuracy": {
+        "band": 6,
+        "rationale_vi": "Có sự pha trộn giữa câu đơn và câu phức. Tuy nhiên, khả năng kiểm soát cấu trúc câu phức chưa thực sự hoàn hảo, xuất hiện lỗi câu ghép sai ngữ pháp (comma splice) ở phần mở bài.",
+        "strengths_vi": [
+          "Đa phần các câu đơn và câu ghép cơ bản viết đúng ngữ pháp",
+          "Sử dụng được một số mệnh đề quan hệ và cấu trúc cơ bản"
+        ],
+        "weaknesses_vi": [
+          "Mắc lỗi nối câu bằng dấu phẩy thay vì liên từ hoặc dấu chấm phẩy (comma splice)",
+          "Độ linh hoạt trong cấu trúc câu chưa cao"
+        ]
+      }
+    },
+    "inline_errors": [
+      {
+        "original_snippet": "effective, however it simply depends",
+        "correction_en": "effective; however, it simply depends",
+        "category": "grammar",
+        "criterion": "GRA",
+        "explanation_vi": "Đây là lỗi ghép câu sai (comma splice). Hai mệnh đề độc lập phải được ngăn cách bằng dấu chấm, dấu chấm phẩy hoặc liên từ kèm dấu phẩy."
+      },
+      {
+        "original_snippet": "while speech may sometimes be ignored or interpreted in different ways, written forms are usually stated very clearly",
+        "correction_en": "while speech may sometimes be ignored or interpreted in different ways, written forms are usually stated very clearly.",
+        "category": "grammar",
+        "criterion": "GRA",
+        "explanation_vi": "Lỗi nối hai câu độc lập chỉ bằng dấu phẩy (comma splice). Cần tách thành hai câu hoặc dùng từ nối phù hợp."
+      },
+      {
+        "original_snippet": "writing can also be an effective tool in everyday communication",
+        "correction_en": "written communication can also serve as an effective tool in everyday interaction",
+        "category": "vocabulary",
+        "criterion": "LR",
+        "explanation_vi": "Từ 'writing' ở đây nên dùng 'written communication' hoặc thay đổi từ vựng để tránh lặp từ 'effective tool'."
+      }
+    ],
+    "sentence_rewrites": [
+      {
+        "original_en": "Personally, I think that both methods are highly effective, however it simply depends upon the specific circumstance as to which is the most appropriate at the time.",
+        "improved_en": "Personally, I believe that both methods are highly effective, depending largely on the specific context in which they are used.",
+        "reason_vi": "Khắc phục lỗi comma splice và làm cho câu văn trở nên súc tích, mang phong cách học thuật hơn.",
+        "criteria_improved": [
+          "GRA",
+          "CC"
+        ]
+      },
+      {
+        "original_en": "In the workplace, written messages, emails, and documents are effective tools, while speech may sometimes be ignored or interpreted in different ways, written forms are usually stated very clearly.",
+        "improved_en": "In the workplace, while spoken instructions can sometimes be misinterpreted or ignored, written messages, emails, and documents provide clear and permanent records.",
+        "reason_vi": "Sửa lỗi nối câu sai ngữ pháp và cải thiện sự rõ nghĩa cho ý so sánh giữa văn nói và văn viết.",
+        "criteria_improved": [
+          "GRA",
+          "LR",
+          "CC"
+        ]
+      },
+      {
+        "original_en": "This is the reason why many important documents, including memos, reports, job descriptions and e-mails, are usually kept in written form.",
+        "improved_en": "Consequently, many vital records such as memos, reports, and contracts must be maintained in a written format.",
+        "reason_vi": "Thay thế cấu trúc dài dòng 'This is the reason why' bằng trạng từ nối 'Consequently' và nâng cấp từ vựng.",
+        "criteria_improved": [
+          "CC",
+          "LR"
+        ]
+      }
+    ],
+    "vocabulary_suggestions": [
+      {
+        "word_or_phrase": "face-to-face interaction",
+        "meaning_vi": "Tương tác trực tiếp",
+        "example_en": "Face-to-face interaction allows people to pick up on non-verbal cues easily."
+      },
+      {
+        "word_or_phrase": "convey emotions",
+        "meaning_vi": "Truyền tải cảm xúc",
+        "example_en": "Spoken communication is exceptionally powerful in conveying subtle emotions."
+      },
+      {
+        "word_or_phrase": "misinterpretation",
+        "meaning_vi": "Sự hiểu lầm, giải thích sai",
+        "example_en": "Written documents help minimize the risk of misinterpretation in professional settings."
+      },
+      {
+        "word_or_phrase": "permanent record",
+        "meaning_vi": "Bản ghi lưu trữ lâu dài",
+        "example_en": "Contracts and legal agreements require a permanent record to be legally binding."
+      }
+    ],
+    "next_priorities_vi": [
+      "Tránh tuyệt đối lỗi nối câu sai ngữ pháp (comma splice) bằng cách dùng dấu chấm hoặc liên từ chuẩn xác.",
+      "Mở rộng vốn từ vựng theo chủ đề để giảm việc lặp từ khóa (effective, document, tool).",
+      "Phát triển các luận điểm ở thân bài sâu hơn kèm theo ví dụ thuyết phục hơn."
+    ]
+  }
+}

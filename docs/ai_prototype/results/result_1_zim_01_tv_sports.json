@@ -1,0 +1,165 @@
+{
+  "sample": "7_7_5/zim_01_tv_sports.txt",
+  "expected_band": "7_7_5",
+  "model_used": "gemini-3.5-flash-lite",
+  "ai_overall": 6.0,
+  "usage": {
+    "total_tokens": 5286,
+    "input_tokens": 3162,
+    "output_tokens": 2124
+  },
+  "result": {
+    "summary_vi": "Bài viết nhìn chung đã giải quyết được cả hai phần của câu hỏi (nguyên nhân và quan điểm về việc chia đều thời lượng phát sóng). Bố cục bài rõ ràng, lập luận mạch lạc nhưng vướng một số lỗi ngữ pháp nhỏ, dùng từ chưa hoàn toàn tự chuẩn xác và có chỗ lập luận hơi đơn giản.",
+    "criteria_feedback": {
+      "task_response": {
+        "band": 6,
+        "rationale_vi": "Bài viết đã trả lời cả hai câu hỏi của đề bài và đưa ra quan điểm rõ ràng. Tuy nhiên, lập luận ở một số phần còn đơn giản, chẳng hạn như việc quy chụp sở thích phái nữ hay phát triển ý chưa đạt độ sâu sắc chuyên sâu của Band 7.",
+        "strengths_vi": [
+          "Trả lời đầy đủ cả hai khía cạnh của đề bài.",
+          "Có đưa ra ví dụ và lý lẽ rõ ràng cho từng đoạn."
+        ],
+        "weaknesses_vi": [
+          "Lập luận so sánh sở thích giới tính còn mang tính định kiến và đơn giản.",
+          "Phần kết luận lặp lại ý tưởng một cách cơ học."
+        ]
+      },
+      "coherence_cohesion": {
+        "band": 6,
+        "rationale_vi": "Thông tin được sắp xếp hợp lý theo các đoạn văn riêng biệt (mở bài, nguyên nhân, quan điểm cá nhân, kết bài). Các từ nối được sử dụng khá tốt nhưng đôi chỗ còn mang tính máy móc.",
+        "strengths_vi": [
+          "Bố cục bài viết chuẩn mực với 4 đoạn rõ ràng.",
+          "Sử dụng các từ nối chuyển ý như To begin with, However, In conclusion."
+        ],
+        "weaknesses_vi": [
+          "Sự liên kết giữa các câu đôi chỗ còn lỏng lẻo.",
+          "Cách dùng từ chuyển đoạn đôi khi còn dập khuôn."
+        ]
+      },
+      "lexical_resource": {
+        "band": 6,
+        "rationale_vi": "Vốn từ vựng đủ dùng để diễn đạt ý tưởng về chủ đề thể thao và truyền thông. Tuy nhiên, có lỗi lặp từ và một vài cụm từ chọn chưa hoàn toàn tự nhiên.",
+        "strengths_vi": [
+          "Sử dụng được một số từ vựng phù hợp chủ đề (coverage, ratings, endorsements).",
+          "Nghĩa của từ được truyền tải rõ ràng không gây hiểu lầm."
+        ],
+        "weaknesses_vi": [
+          "Mắc lỗi ngữ pháp từ vựng (ví dụ: 'men sports' thay vì 'men's sports').",
+          "Thiếu các cụm từ nâng cao hoặc collocation đắt giá."
+        ]
+      },
+      "grammatical_range_accuracy": {
+        "band": 6,
+        "rationale_vi": "Sử dụng hỗn hợp các câu đơn và câu phức với độ chính xác tương đối khá ở câu đơn. Tuy nhiên, vẫn xuất hiện lỗi ngữ pháp cơ bản như so sánh hơn bị thừa từ.",
+        "strengths_vi": [
+          "Cấu trúc câu phong phú, có sự xuất hiện của mệnh đề quan hệ và cấu trúc điều kiện.",
+          "Các câu đơn hầu như không có lỗi."
+        ],
+        "weaknesses_vi": [
+          "Lỗi ngữ pháp về so sánh ('more stronger').",
+          "Thiếu dấu phẩy ở một số vị trí sau cụm từ bắt đầu câu."
+        ]
+      }
+    },
+    "inline_errors": [
+      {
+        "original_snippet": "dominance of men sports programs",
+        "correction_en": "dominance of men's sports programs",
+        "category": "grammar",
+        "criterion": "GRA",
+        "explanation_vi": "Thiếu dấu sở hữu cách ('s) trước danh từ sports."
+      },
+      {
+        "original_snippet": "broadcast mens sports programs",
+        "correction_en": "broadcast men's sports programs",
+        "category": "grammar",
+        "criterion": "GRA",
+        "explanation_vi": "Cần dùng sở hữu cách 'men's' thay vì 'mens'."
+      },
+      {
+        "original_snippet": "physically more stronger and faster",
+        "correction_en": "physically stronger and faster",
+        "category": "grammar",
+        "criterion": "GRA",
+        "explanation_vi": "Tính từ ngắn 'strong' không đi chung với 'more' khi đã thêm '-er'."
+      },
+      {
+        "original_snippet": "equal sports coverage of both genders",
+        "correction_en": "equal sports coverage for both genders",
+        "category": "vocabulary",
+        "criterion": "LR",
+        "explanation_vi": "Dùng giới từ 'for' thay vì 'of' sẽ tự nhiên hơn trong ngữ cảnh này."
+      },
+      {
+        "original_snippet": "why women’s sports shows do not receive enough coverage",
+        "correction_en": "the reasons why women's sports shows do not receive enough coverage",
+        "category": "grammar",
+        "criterion": "GRA",
+        "explanation_vi": "Cụm danh từ đóng vai trò chủ ngữ trong câu cần được hoàn thiện cấu trúc."
+      }
+    ],
+    "sentence_rewrites": [
+      {
+        "original_en": "Due to a large proportion of sports viewers being male, television channels tend to broadcast mens sports programs to maximize their ratings and profits.",
+        "improved_en": "Since the majority of sports enthusiasts are male, television broadcasters frequently schedule men's events to maximize viewership and advertising revenue.",
+        "reason_vi": "Thay thế cấu trúc 'Due to ... being' bằng từ nối 'Since' giúp câu tự nhiên, trang trọng và đúng ngữ pháp học thuật hơn.",
+        "criteria_improved": [
+          "GRA",
+          "LR"
+        ]
+      },
+      {
+        "original_en": "Additionally, because men are usually physically more stronger and faster than women, they tend to play at a much higher level, which makes men’s sports much more exciting to watch.",
+        "improved_en": "Furthermore, male athletes generally possess greater physical strength and speed, resulting in a higher competitive standard that often proves more compelling for audiences.",
+        "reason_vi": "Sửa lỗi ngữ pháp 'more stronger', đồng thời nâng cấp từ vựng học thuật (greater physical strength, compelling) thay vì lặp từ 'much more exciting'.",
+        "criteria_improved": [
+          "GRA",
+          "LR"
+        ]
+      },
+      {
+        "original_en": "Every time women go out onto the field, they give it their all knowing that their best will likely go unnoticed, and therefore just like men, female athletes should receive full recognition for their effort.",
+        "improved_en": "Female athletes consistently perform with dedication despite knowing their efforts often go unnoticed; therefore, they deserve equal recognition alongside their male counterparts.",
+        "reason_vi": "Cắt bớt các cụm từ văn nói rườm rà ('go out onto the field', 'give it their all') để câu văn mang phong cách trang trọng của văn viết học thuật.",
+        "criteria_improved": [
+          "CC",
+          "GRA"
+        ]
+      },
+      {
+        "original_en": "That is to say, more television exposure for the female players will lead to major deals with endorsers and higher salaries in the future through advertising contracts.",
+        "improved_en": "In other words, increased television exposure can secure lucrative sponsorship deals and enhance the overall financial compensation for female sportswomen.",
+        "reason_vi": "Dùng từ vựng nâng cao hơn như 'lucrative sponsorship deals' và 'financial compensation' thay vì diễn đạt đơn giản.",
+        "criteria_improved": [
+          "LR"
+        ]
+      }
+    ],
+    "vocabulary_suggestions": [
+      {
+        "word_or_phrase": "viewership figures",
+        "meaning_vi": "số lượng khán giả theo dõi",
+        "example_en": "Broadcasters prioritize men's sports due to their significantly higher viewership figures."
+      },
+      {
+        "word_or_phrase": "commercial viability",
+        "meaning_vi": "khả năng sinh lời thương mại",
+        "example_en": "The commercial viability of women's sports has grown considerably in recent years."
+      },
+      {
+        "word_or_phrase": "lucrative sponsorship",
+        "meaning_vi": "hợp đồng tài trợ béo bở",
+        "example_en": "Increased media coverage can help female athletes attract lucrative sponsorships."
+      },
+      {
+        "word_or_phrase": "gender parity",
+        "meaning_vi": "sự bình đẳng giới",
+        "example_en": "Achieving gender parity in sports broadcasting remains a significant challenge."
+      }
+    ],
+    "next_priorities_vi": [
+      "Kiểm tra kỹ các lỗi ngữ pháp cơ bản như sở hữu cách và các lỗi so sánh hơn (ví dụ: tránh dùng 'more stronger').",
+      "Tránh đưa ra các định kiến mang tính chủ quan hoặc quy chụp về sở thích giới tính khi lấy ví dụ.",
+      "Làm phong phú thêm vốn từ vựng chuyên ngành truyền thông và thể thao để đạt điểm Lexical Resource cao hơn."
+    ]
+  }
+}
