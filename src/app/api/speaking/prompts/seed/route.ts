@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { apiError } from "@/lib/api/response";
 import { getSession } from "@/lib/auth/session";
 
-export const SAMPLE_SPEAKING_PROMPTS = [
+const SAMPLE_SPEAKING_PROMPTS = [
   {
     part: "1",
     topic: "Hometown",
