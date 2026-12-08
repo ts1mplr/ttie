@@ -1,0 +1,320 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique
+  name            String
+  passwordHash    String    @map("password_hash")
+  role            String    @default("member") // "admin" | "member"
+  invitedByCodeId String?   @map("invited_by_code_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastLoginAt     DateTime? @map("last_login_at") @db.Timestamptz(6)
+
+  invitedByCode      InviteCode?         @relation("InvitedUsers", fields: [invitedByCodeId], references: [id], onDelete: SetNull)
+  createdInvites     InviteCode[]        @relation("InviteCreator")
+  apiKey             UserApiKey?
+  profile            UserProfile?
+  writingPrompts     WritingPrompt[]
+  writingSubmissions WritingSubmission[]
+  speakingPrompts    SpeakingPrompt[]
+  speakingSessions   SpeakingSession[]
+  documents          Document[]
+  vocabItems         VocabItem[]
+  errorLogs          ErrorLog[]
+  calibrationSamples CalibrationSample[]
+  calibrationRuns    CalibrationRun[]
+  aiUsageLogs        AiUsageLog[]
+
+  @@map("users")
+}
+
+model InviteCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  code      String    @unique
+  createdBy String    @map("created_by") @db.Uuid
+  maxUses   Int       @default(5) @map("max_uses")
+  usedCount Int       @default(0) @map("used_count")
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(6)
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  creator      User   @relation("InviteCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  invitedUsers User[] @relation("InvitedUsers")
+
+  @@map("invite_codes")
+}
+
+model UserApiKey {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @unique @map("user_id") @db.Uuid
+  provider       String    @default("gemini")
+  encryptedKey   String    @map("encrypted_key")
+  iv             String
+  authTag        String    @map("auth_tag")
+  keyPreview     String    @map("key_preview")
+  preferredModel String    @default("gemini-4-hydrogen") @map("preferred_model")
+  isValid        Boolean   @default(true) @map("is_valid")
+  lastVerifiedAt DateTime? @map("last_verified_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_api_keys")
+}
+
+model UserProfile {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @unique @map("user_id") @db.Uuid
+  examDate            DateTime? @map("exam_date") @db.Date
+  currentOverall      Decimal?  @map("current_overall") @db.Decimal(2, 1)
+  currentWriting      Decimal?  @map("current_writing") @db.Decimal(2, 1)
+  currentSpeaking     Decimal?  @map("current_speaking") @db.Decimal(2, 1)
+  currentCriteriaJson Json?     @map("current_criteria_json")
+  targetOverall       Decimal?  @map("target_overall") @db.Decimal(2, 1)
+  targetCriteriaJson  Json?     @map("target_criteria_json")
+  onboardingCompleted Boolean   @default(false) @map("onboarding_completed")
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model WritingPrompt {
+  id               String   @id @default(uuid()) @db.Uuid
+  taskType         String   @map("task_type") // "task1_academic" | "task2"
+  questionType     String?  @map("question_type")
+  topic            String
+  promptText       String   @map("prompt_text")
+  imageStorageKey  String?  @map("image_storage_key")
+  source           String?
+  sourceDocumentId String?  @map("source_document_id") @db.Uuid
+  modelAnswer      String?  @map("model_answer")
+  visibility       String   @default("private") // "private" | "shared"
+  createdBy        String   @map("created_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  creator        User                @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  sourceDocument Document?           @relation(fields: [sourceDocumentId], references: [id], onDelete: SetNull)
+  submissions    WritingSubmission[]
+
+  @@index([taskType, topic])
+  @@index([visibility, createdBy])
+  @@map("writing_prompts")
+}
+
+model WritingSubmission {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  promptId      String    @map("prompt_id") @db.Uuid
+  mode          String    // "practice" | "exam"
+  status        String    @default("draft") // "draft" | "grading" | "graded" | "failed"
+  essayText     String    @map("essay_text")
+  wordCount     Int       @default(0) @map("word_count")
+  timeSpentSec  Int       @default(0) @map("time_spent_sec")
+  attemptNumber Int       @default(1) @map("attempt_number")
+  errorMessage  String?   @map("error_message")
+  submittedAt   DateTime? @map("submitted_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prompt WritingPrompt  @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  grades WritingGrade[]
+
+  @@index([userId, promptId, attemptNumber])
+  @@map("writing_submissions")
+}
+
+model WritingGrade {
+  id            String   @id @default(uuid()) @db.Uuid
+  submissionId  String   @map("submission_id") @db.Uuid
+  promptVersion String   @map("prompt_version")
+  modelUsed     String   @map("model_used")
+  trOrTaBand    Int      @map("tr_or_ta_band") @db.SmallInt
+  ccBand        Int      @map("cc_band") @db.SmallInt
+  lrBand        Int      @map("lr_band") @db.SmallInt
+  graBand       Int      @map("gra_band") @db.SmallInt
+  overallBand   Decimal  @map("overall_band") @db.Decimal(2, 1)
+  feedbackJson  Json     @map("feedback_json")
+  inputTokens   Int      @default(0) @map("input_tokens")
+  outputTokens  Int      @default(0) @map("output_tokens")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  submission WritingSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@map("writing_grades")
+}
+
+model SpeakingPrompt {
+  id            String   @id @default(uuid()) @db.Uuid
+  part          String   // "1" | "2" | "3"
+  topic         String
+  quarter       String?
+  questionText  String   @map("question_text")
+  cueCardPoints Json?    @map("cue_card_points")
+  visibility    String   @default("private")
+  createdBy     String   @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  creator    User                @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  recordings SpeakingRecording[]
+
+  @@index([part, topic, quarter])
+  @@map("speaking_prompts")
+}
+
+model SpeakingSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  mode          String    // "practice" | "exam"
+  status        String    @default("recording") // "recording" | "grading" | "graded" | "failed"
+  promptVersion String    @default("v1") @map("prompt_version")
+  modelUsed     String?   @map("model_used")
+  fcBand        Int?      @map("fc_band") @db.SmallInt
+  lrBand        Int?      @map("lr_band") @db.SmallInt
+  graBand       Int?      @map("gra_band") @db.SmallInt
+  pBand         Int?      @map("p_band") @db.SmallInt
+  overallBand   Decimal?  @map("overall_band") @db.Decimal(2, 1)
+  feedbackJson  Json?     @map("feedback_json")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  gradedAt      DateTime? @map("graded_at") @db.Timestamptz(6)
+
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recordings SpeakingRecording[]
+
+  @@map("speaking_sessions")
+}
+
+model SpeakingRecording {
+  id                   String   @id @default(uuid()) @db.Uuid
+  sessionId            String   @map("session_id") @db.Uuid
+  promptId             String   @map("prompt_id") @db.Uuid
+  sequenceOrder        Int      @default(1) @map("sequence_order") @db.SmallInt
+  audioStorageKey      String   @map("audio_storage_key")
+  mimeType             String   @map("mime_type")
+  durationSec          Int      @default(0) @map("duration_sec")
+  transcriptText       String?  @map("transcript_text")
+  questionFeedbackJson Json?    @map("question_feedback_json")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  session SpeakingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  prompt  SpeakingPrompt  @relation(fields: [promptId], references: [id], onDelete: Cascade)
+
+  @@map("speaking_recordings")
+}
+
+model Document {
+  id                         String   @id @default(uuid()) @db.Uuid
+  userId                     String   @map("user_id") @db.Uuid
+  title                      String
+  fileType                   String   @map("file_type") // "pdf" | "docx" | "image"
+  fileStorageKey             String   @map("file_storage_key")
+  fileSizeBytes              Int      @map("file_size_bytes")
+  tags                       Json     @default("[]")
+  isExamBook                 Boolean  @default(false) @map("is_exam_book")
+  visibility                 String   @default("private")
+  status                     String   @default("pending") // "pending" | "processing" | "ready" | "failed"
+  summaryVi                  String?  @map("summary_vi")
+  extractedVocabJson         Json?    @map("extracted_vocab_json")
+  extractedPromptsDraftJson  Json?    @map("extracted_prompts_draft_json")
+  createdAt                  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  writingPrompts WritingPrompt[]
+
+  @@map("documents")
+}
+
+model VocabItem {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  wordOrPhrase String    @map("word_or_phrase")
+  meaningVi    String    @map("meaning_vi")
+  exampleEn    String?   @map("example_en")
+  sourceType   String    @map("source_type") // "writing" | "speaking" | "document" | "manual"
+  sourceId     String?   @map("source_id") @db.Uuid
+  masteryLevel Int       @default(0) @map("mastery_level") @db.SmallInt
+  nextReviewAt DateTime? @map("next_review_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("vocab_items")
+}
+
+model ErrorLog {
+  id                    String   @id @default(uuid()) @db.Uuid
+  userId                String   @map("user_id") @db.Uuid
+  skill                 String   // "writing" | "speaking"
+  submissionOrSessionId String   @map("submission_or_session_id") @db.Uuid
+  criterion             String
+  category              String
+  errorPattern          String   @map("error_pattern")
+  originalSnippet       String   @map("original_snippet")
+  correctionEn          String   @map("correction_en")
+  explanationVi         String   @map("explanation_vi")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, skill, category, errorPattern])
+  @@map("error_logs")
+}
+
+model CalibrationSample {
+  id                   String   @id @default(uuid()) @db.Uuid
+  taskType             String   @map("task_type")
+  promptText           String   @map("prompt_text")
+  essayText            String   @map("essay_text")
+  expectedOverall      Decimal  @map("expected_overall") @db.Decimal(2, 1)
+  expectedCriteriaJson Json?    @map("expected_criteria_json")
+  sourceLabel          String   @map("source_label")
+  createdBy            String   @map("created_by") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  creator User @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@map("calibration_samples")
+}
+
+model CalibrationRun {
+  id            String   @id @default(uuid()) @db.Uuid
+  promptVersion String   @map("prompt_version")
+  modelUsed     String   @map("model_used")
+  mode          String
+  sampleCount   Int      @map("sample_count")
+  maeOverall    Decimal  @map("mae_overall") @db.Decimal(3, 2)
+  resultsJson   Json     @map("results_json")
+  runBy         String   @map("run_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  runner User @relation(fields: [runBy], references: [id], onDelete: Cascade)
+
+  @@map("calibration_runs")
+}
+
+model AiUsageLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  feature      String
+  modelUsed    String   @map("model_used")
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  totalTokens  Int      @default(0) @map("total_tokens")
+  latencyMs    Int      @default(0) @map("latency_ms")
+  status       String   // "success" | "error"
+  errorCode    String?  @map("error_code")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("ai_usage_logs")
+}
