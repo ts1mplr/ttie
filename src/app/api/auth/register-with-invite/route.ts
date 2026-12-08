@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { apiError } from "@/lib/api/response";
-import { hashPassword, setSessionCookie } from "@/lib/auth/session";
+import { attachSessionCookie, hashPassword } from "@/lib/auth/session";
 import { registerWithInviteSchema } from "@/lib/validation/schemas";
 
 export async function POST(request: NextRequest) {
@@ -72,14 +72,13 @@ export async function POST(request: NextRequest) {
       });
     });
 
-    await setSessionCookie({
+    const response = NextResponse.json({ user }, { status: 201 });
+    return attachSessionCookie(response, {
       sub: user.id,
       email: user.email,
       name: user.name,
       role: "member",
     });
-
-    return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.message === "INVITE_EXHAUSTED") {
       return apiError(403, "FORBIDDEN", "Mã mời đã hết lượt sử dụng.");

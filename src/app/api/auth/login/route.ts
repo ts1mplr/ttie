@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { apiError } from "@/lib/api/response";
-import { setSessionCookie, verifyPassword } from "@/lib/auth/session";
+import { attachSessionCookie, verifyPassword } from "@/lib/auth/session";
 import { loginSchema } from "@/lib/validation/schemas";
 
 export async function POST(request: NextRequest) {
@@ -33,20 +33,20 @@ export async function POST(request: NextRequest) {
       data: { lastLoginAt: new Date() },
     });
 
-    await setSessionCookie({
-      sub: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role === "admin" ? "admin" : "member",
-    });
-
-    return NextResponse.json({
+    const response = NextResponse.json({
       user: {
         id: user.id,
         email: user.email,
         name: user.name,
         role: user.role,
       },
+    });
+
+    return attachSessionCookie(response, {
+      sub: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role === "admin" ? "admin" : "member",
     });
   } catch (error) {
     console.error("Login error:", error);

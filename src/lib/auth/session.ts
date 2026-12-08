@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
+import type { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import {
   SESSION_COOKIE_NAME,
@@ -18,6 +19,21 @@ export async function verifyPassword(
   passwordHash: string
 ): Promise<boolean> {
   return bcrypt.compare(password, passwordHash);
+}
+
+export async function attachSessionCookie(
+  response: NextResponse,
+  payload: SessionPayload
+): Promise<NextResponse> {
+  const token = await signSessionToken(payload);
+  response.cookies.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+  return response;
 }
 
 export async function setSessionCookie(payload: SessionPayload): Promise<void> {

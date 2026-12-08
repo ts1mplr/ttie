@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { BookOpenCheck, Loader2 } from "lucide-react";
 
 function RegisterForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [inviteCode, setInviteCode] = useState(searchParams.get("code") ?? "");
   const [name, setName] = useState("");
@@ -35,8 +34,7 @@ function RegisterForm() {
         setError(data?.error?.message_vi || "Không thể đăng ký tài khoản.");
         return;
       }
-      router.push("/onboarding");
-      router.refresh();
+      window.location.assign("/onboarding");
     } catch {
       setError("Không thể kết nối máy chủ.");
     } finally {
