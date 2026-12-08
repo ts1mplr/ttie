@@ -86,3 +86,38 @@ export const createInviteSchema = z.object({
   max_uses: z.number().int().min(1).max(100).default(5),
   expires_at: z.string().datetime().nullable().optional(),
 });
+
+export const createWritingPromptSchema = z.object({
+  task_type: z.enum(["task1_academic", "task2"]),
+  question_type: z.string().trim().max(60).optional().nullable(),
+  topic: z.string().trim().min(2, "Vui lòng nhập chủ đề").max(100),
+  prompt_text: z.string().trim().min(15, "Đề bài quá ngắn").max(5000),
+  source: z.string().trim().max(100).optional().nullable(),
+  model_answer: z.string().trim().max(10000).optional().nullable(),
+  visibility: z.enum(["private", "shared"]).default("private"),
+});
+
+export const createWritingSubmissionSchema = z.object({
+  prompt_id: z.string().uuid(),
+  mode: z.enum(["practice", "exam"]),
+  essay_text: z.string().default(""),
+  time_spent_sec: z.number().int().min(0).default(0),
+});
+
+export const updateWritingSubmissionSchema = z.object({
+  essay_text: z.string().optional(),
+  time_spent_sec: z.number().int().min(0).optional(),
+});
+
+export const gradeWritingSubmissionSchema = z.object({
+  essay_text: z.string().trim().min(10, "Bài viết quá ngắn để chấm."),
+  time_spent_sec: z.number().int().min(0).default(0),
+});
+
+export const createVocabSchema = z.object({
+  word_or_phrase: z.string().trim().min(1).max(200),
+  meaning_vi: z.string().trim().min(1).max(500),
+  example_en: z.string().trim().max(1000).optional().nullable(),
+  source_type: z.enum(["writing", "speaking", "document", "manual"]).default("writing"),
+  source_id: z.string().uuid().optional().nullable(),
+});
