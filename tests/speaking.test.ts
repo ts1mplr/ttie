@@ -3,10 +3,13 @@ import {
   createGeminiClient,
   GEMINI_API_VERSION,
 } from "@/lib/ai/gemini-client";
+import { SPEAKING_PROMPT_VERSION } from "@/lib/ai/rubrics";
 import {
   buildSpeakingSystemInstruction,
+  SPEAKING_GRADE_JSON_SCHEMA,
   speakingGradeResultSchema,
 } from "@/lib/ai/speaking-grader";
+import { calculateOverallBand } from "@/lib/scoring/band";
 import { normalizeAudioMimeType } from "@/lib/storage/audio-storage";
 
 describe("Speaking audio & grader helpers", () => {
@@ -111,5 +114,56 @@ describe("Speaking audio & grader helpers", () => {
       apiClient: { getApiVersion(): string };
     };
     expect(client.apiClient.getApiVersion()).toBe("v1beta");
+  });
+
+  it("enforces anti-halo independent scoring, source separation, and direct quotes in system prompt", () => {
+    const prompt = buildSpeakingSystemInstruction("practice");
+    expect(SPEAKING_PROMPT_VERSION).toBe("v2");
+    expect(prompt).toContain("Prompt v2");
+    expect(prompt).toContain("CHẤM ĐỘC LẬP TỪNG TIÊU CHÍ");
+    expect(prompt).toContain("TÁCH BẠCH NGUỒN ĐÁNH GIÁ");
+    expect(prompt).toContain("TRANSCRIPT");
+    expect(prompt).toContain("FILE AUDIO");
+    expect(prompt).toContain("BẮT BUỘC trích dẫn trực tiếp");
+  });
+
+  it("orders evidence fields before criterion band in SPEAKING_GRADE_JSON_SCHEMA", () => {
+    const topRequired = SPEAKING_GRADE_JSON_SCHEMA.required as string[];
+    expect(topRequired.indexOf("question_transcripts")).toBeLessThan(
+      topRequired.indexOf("criteria_feedback")
+    );
+    expect(topRequired.indexOf("pronunciation_issues")).toBeLessThan(
+      topRequired.indexOf("criteria_feedback")
+    );
+    expect(topRequired.indexOf("inline_errors")).toBeLessThan(
+      topRequired.indexOf("criteria_feedback")
+    );
+
+    const criteriaProps = (
+      SPEAKING_GRADE_JSON_SCHEMA.properties as Record<
+        string,
+        { properties: Record<string, { required: string[] }> }
+      >
+    ).criteria_feedback.properties;
+
+    for (const key of [
+      "fluency_coherence",
+      "lexical_resource",
+      "grammatical_range_accuracy",
+      "pronunciation",
+    ]) {
+      const req = criteriaProps[key].required;
+      expect(req.indexOf("strengths_vi")).toBeLessThan(req.indexOf("band"));
+      expect(req.indexOf("weaknesses_vi")).toBeLessThan(req.indexOf("band"));
+      expect(req.indexOf("rationale_vi")).toBeLessThan(req.indexOf("band"));
+    }
+  });
+
+  it("calculates official IELTS Overall Band rounded to nearest 0.5 for uneven Speaking profiles", () => {
+    expect(calculateOverallBand(5, 7, 6, 7)).toBe(6.5); // 6.25 -> 6.5
+    expect(calculateOverallBand(7, 7, 7, 6)).toBe(7.0); // 6.75 -> 7.0
+    expect(calculateOverallBand(5, 7, 6, 5)).toBe(6.0); // 5.75 -> 6.0
+    expect(calculateOverallBand(5, 6, 6, 5)).toBe(5.5); // 5.5 -> 5.5
+    expect(calculateOverallBand(5, 5, 6, 5)).toBe(5.5); // 5.25 -> 5.5
   });
 });

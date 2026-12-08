@@ -122,7 +122,7 @@ Band 1:
 Band 0:
 - Should only be used where a candidate did not attend or attempt the question in any way, used a language other than English throughout, or where there is proof that a candidate's answer has been totally memorised.`;
 
-export const SPEAKING_PROMPT_VERSION = "v1";
+export const SPEAKING_PROMPT_VERSION = "v2";
 
 export const SPEAKING_BAND_DESCRIPTORS_2023 = `IELTS Speaking Band Descriptors (Public Version)
 Notes: (i) A candidate must fully fit the positive features of the descriptor at a particular level. (ii) A candidate will be rated on their average performance across all parts of the test.
