@@ -118,7 +118,8 @@ export async function verifySessionToken(
       name: parsed.name,
       role: parsed.role,
     };
-  } catch {
+  } catch (err) {
+    console.error("[jwt] verifySessionToken failed:", err);
     return null;
   }
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/jwt";
+import { SESSION_COOKIE_NAME } from "@/lib/auth/jwt";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -10,7 +10,7 @@ const PROTECTED_PREFIXES = [
   "/documents",
 ];
 
-export async function middleware(request: NextRequest) {
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
@@ -20,16 +20,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Optimistic cookie-presence check in Edge Middleware; full HMAC JWT + DB
+  // verification is enforced in Node.js by (app)/layout.tsx and /api/* routes.
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (!token) {
     return NextResponse.redirect(new URL("/login", request.url));
-  }
-
-  const session = await verifySessionToken(token);
-  if (!session) {
-    const response = NextResponse.redirect(new URL("/login", request.url));
-    response.cookies.delete(SESSION_COOKIE_NAME);
-    return response;
   }
 
   return NextResponse.next();
